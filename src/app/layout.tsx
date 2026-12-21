@@ -11,7 +11,7 @@ const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-int
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} | Discover Movies, Trailers and Ratings`, template: `%s | ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} | Movie Suggestions, Trailers and Ratings`, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: ["movies", "movie database", "trending movies", "top rated movies", "upcoming movies", "movie trailers", "watchlist"],
@@ -20,11 +20,10 @@ export const metadata: Metadata = {
     type: "website",
     siteName: SITE_NAME,
     url: SITE_URL,
-    title: `${SITE_NAME} | Discover Movies, Trailers and Ratings`,
+    title: `${SITE_NAME} | Movie Suggestions, Trailers and Ratings`,
     description: SITE_DESCRIPTION,
-    images: [{ url: "/Banner.png", alt: SITE_NAME }],
   },
-  twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION, images: ["/Banner.png"] },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION },
   icons: {
     icon: [
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
@@ -45,6 +44,7 @@ const siteJsonLd = {
       "@id": absoluteUrl("/#website"),
       url: SITE_URL,
       name: SITE_NAME,
+      alternateName: ["Film Twine"],
       description: SITE_DESCRIPTION,
       inLanguage: "en",
       // Lets Google show a search box for the site in results.
@@ -55,7 +55,7 @@ const siteJsonLd = {
       "@id": absoluteUrl("/#organization"),
       name: SITE_NAME,
       url: SITE_URL,
-      logo: absoluteUrl("/android-chrome-512x512.png"),
+      logo: { "@type": "ImageObject", url: absoluteUrl("/android-chrome-512x512.png"), width: 512, height: 512 },
       sameAs: ["https://www.instagram.com/faheem506pk_", "https://www.linkedin.com/in/faheem506pk/", "https://www.youtube.com/@faheem506pk"],
     },
   ],

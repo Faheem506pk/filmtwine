@@ -5,7 +5,7 @@ import type { Movie, MovieDetails, MovieResponse } from "./types";
 const API_KEY = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY;
 const BASE_URL = "https://api.themoviedb.org/3";
 
-async function tmdb<T>(path: string, params: Record<string, string | number | undefined> = {}, revalidate = 3600): Promise<T> {
+export async function tmdb<T>(path: string, params: Record<string, string | number | undefined> = {}, revalidate = 3600): Promise<T> {
   if (!API_KEY) throw new Error("TMDB_API_KEY is not set");
   const url = new URL(`${BASE_URL}${path}`);
   url.searchParams.set("api_key", API_KEY);
@@ -67,4 +67,17 @@ export async function getFilteredMovies(f: FilterParams): Promise<MovieResponse>
 export async function searchSuggestions(q: string): Promise<Movie[]> {
   const data = await tmdb<MovieResponse>("/search/movie", { query: q, include_adult: "false" }, 3600);
   return data.results.slice(0, 6);
+}
+
+// Finds one real movie for a title the assistant named. Wrong or invented titles simply come back null.
+export async function findMovie(title: string, year?: number): Promise<Movie | null> {
+  const clean = title.trim().slice(0, 120);
+  if (!clean) return null;
+  const tryFind = async (y?: number) => {
+    const data = await tmdb<MovieResponse>("/search/movie", { query: clean, year: y, include_adult: "false" }, 86400);
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const exact = data.results.find((m) => norm(m.title) === norm(clean));
+    return exact ?? (data.results[0] && norm(data.results[0].title).includes(norm(clean).slice(0, 8)) ? data.results[0] : null);
+  };
+  return (await tryFind(year)) ?? (year ? await tryFind(undefined) : null);
 }

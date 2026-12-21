@@ -97,8 +97,8 @@ export default async function MoviePage({ params }: { params: Promise<Params> })
       <JsonLd data={jsonLd} />
       <div className="relative h-[45svh] min-h-[280px] md:h-[65svh]">
         <div className="absolute inset-0 bg-muted/50">
-          <Poster path={movie.backdrop_path} alt="" sizes="100vw" priority />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/30" />
+          <Poster path={movie.backdrop_path} alt="" sizes="100vw" priority className="object-[50%_18%]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-black/20" />
         </div>
         <nav aria-label="Breadcrumb" className="absolute left-0 top-16 z-10 px-4 sm:px-6 md:top-24 md:px-12">
           <Button asChild variant="ghost" size="sm" className="bg-background/80 text-foreground backdrop-blur hover:bg-background">

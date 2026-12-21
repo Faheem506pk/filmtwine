@@ -11,6 +11,7 @@ import SearchBar from "./SearchBar";
 const navLinks = [
   { title: "Home", path: "/" },
   { title: "Movies", path: "/movies" },
+  { title: "For You", path: "/ask" },
   { title: "About", path: "/about" },
   { title: "Contact", path: "/contact" },
 ];
@@ -54,9 +55,10 @@ export default function Navbar() {
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-300", overHero ? "bg-gradient-to-b from-black/50 to-transparent" : "bg-background/85 shadow-sm backdrop-blur-xl")}>
       <div className="px-4 sm:px-6 md:px-12">
         <div className="flex h-16 items-center justify-between md:h-20">
-          <Link href="/" className="flex items-center font-display text-base font-semibold tracking-tight min-[360px]:text-lg sm:text-xl" aria-label="Cinematic Vistas, home">
-            <span className={cn("pr-1", overHero && "text-white")}>CINEMATIC</span>
-            <span className={overHero ? "text-white/60" : "text-muted-foreground"}>VISTAS</span>
+          <Link href="/" className="flex items-center gap-2.5 font-display text-base font-semibold tracking-tight min-[360px]:text-lg sm:text-xl" aria-label="Filmtwine, home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/filmtwine-mark.svg" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />
+            <span className={cn(overHero && "text-white")}>FILM<span className={overHero ? "text-violet-300" : "text-violet-600"}>TWINE</span></span>
           </Link>
 
           <nav className="hidden items-center space-x-8 md:flex" aria-label="Main">

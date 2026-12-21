@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Cinematic Vistas is a movie discovery site for trending, top rated and upcoming films, with trailers, cast details and a personal watchlist.",
+  description: "Filmtwine is a movie discovery site for trending, top rated and upcoming films, with trailers, cast details and a personal watchlist.",
   alternates: { canonical: "/about" },
 };
 
@@ -17,10 +17,10 @@ export default function About() {
         {/* Header */}
         <section className="py-16 md:py-24 bg-muted/30">
           <div className="container mx-auto px-4 text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 animate-fade-in">About Cinematic Vistas</h1>
+            <h1 className="text-4xl md:text-5xl font-bold mb-6 animate-fade-in">About Filmtwine</h1>
             <div className="max-w-2xl mx-auto">
               <p className="text-lg text-muted-foreground animate-fade-in" style={{ animationDelay: "0.1s" }}>
-                Your premier destination for exploring the world of cinema, with the latest films, insightful reviews, and cinematic stories.
+                Filmtwine ties films to your taste. Tell it a mood, a genre or a movie you loved and it finds what to watch next.
               </p>
             </div>
           </div>
@@ -36,7 +36,7 @@ export default function About() {
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold">Celebrating the Art of Storytelling</h2>
                 <p className="text-muted-foreground leading-relaxed">
-                  At Cinematic Vistas, we believe that cinema is one of the most powerful mediums for storytelling. Our mission is to celebrate this art form by providing a platform where movie enthusiasts can discover, explore, and appreciate the magic of filmmaking.
+                  At Filmtwine, we believe that cinema is one of the most powerful mediums for storytelling. Our mission is to celebrate this art form by providing a platform where movie enthusiasts can discover, explore, and appreciate the magic of filmmaking.
                 </p>
                 <p className="text-muted-foreground leading-relaxed">
                   We are dedicated to curating a diverse selection of films from around the world, spanning different genres, eras, and cultures. Whether you're a casual moviegoer or a devoted cinephile, we aim to enhance your cinematic journey with thoughtful content and a user-friendly experience.

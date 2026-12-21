@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Filmtwine">
+  <title>Filmtwine</title>
+  <rect width="64" height="64" rx="15" fill="#241a45"/>
+  <!-- film perforations -->
+  <g fill="#ffffff" fill-opacity=".22">
+    <rect x="6" y="10" width="3" height="5" rx="1"/><rect x="6" y="22" width="3" height="5" rx="1"/><rect x="6" y="34" width="3" height="5" rx="1"/><rect x="6" y="46" width="3" height="5" rx="1"/>
+    <rect x="55" y="10" width="3" height="5" rx="1"/><rect x="55" y="22" width="3" height="5" rx="1"/><rect x="55" y="34" width="3" height="5" rx="1"/><rect x="55" y="46" width="3" height="5" rx="1"/>
+  </g>
+  <!-- two strands of twine crossing twice -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 8C24 20 40 20 40 32" stroke="#ffffff" stroke-width="5"/>
+    <path d="M40 8C40 20 24 20 24 32" stroke="#1b1530" stroke-width="9"/>
+    <path d="M40 8C40 20 24 20 24 32" stroke="#a78bfa" stroke-width="5"/>
+    <path d="M40 32C40 44 24 44 24 56" stroke="#a78bfa" stroke-width="5"/>
+    <path d="M24 32C24 44 40 44 40 56" stroke="#1b1530" stroke-width="9"/>
+    <path d="M24 32C24 44 40 44 40 56" stroke="#ffffff" stroke-width="5"/>
+  </g>
+</svg>

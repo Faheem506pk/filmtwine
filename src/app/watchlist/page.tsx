@@ -11,7 +11,9 @@ export default function WatchlistPage() {
   const [tab, setTab] = useState<"watchlist" | "favorites">("watchlist");
   const hydrated = useLibrary((s) => s.hydrated);
   const list = useLibrary((s) => s[tab]);
-  const counts = useLibrary((s) => ({ watchlist: s.watchlist.length, favorites: s.favorites.length }));
+  const watchlistCount = useLibrary((s) => s.watchlist.length);
+  const favoritesCount = useLibrary((s) => s.favorites.length);
+  const counts = { watchlist: watchlistCount, favorites: favoritesCount };
   const clear = useLibrary((s) => s.clear);
 
   return (

@@ -9,9 +9,10 @@ export default function Footer() {
       <div className="px-4 py-12 sm:px-6 md:px-12 md:py-16">
         <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
           <div className="col-span-2 space-y-4 md:col-span-1">
-            <Link href="/" className="inline-block font-display text-xl font-semibold tracking-tight">
-              <span className="pr-1">CINEMATIC</span>
-              <span className="text-muted-foreground">VISTAS</span>
+            <Link href="/" className="inline-flex items-center gap-2.5 font-display text-xl font-semibold tracking-tight" aria-label="Filmtwine, home">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/filmtwine-mark.svg" alt="" width={36} height={36} className="h-9 w-9 rounded-lg" />
+              <span>FILM<span className="text-violet-600">TWINE</span></span>
             </Link>
             <ul className="flex space-x-4">
               <li><a href="https://www.instagram.com/faheem506pk_" rel="noopener noreferrer" aria-label="Instagram" className={links}><Instagram className="h-5 w-5" /></a></li>
@@ -46,7 +47,7 @@ export default function Footer() {
           </nav>
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t pt-6 text-sm text-muted-foreground md:flex-row md:justify-between">
-          <p>© {new Date().getFullYear()} Cinematic Vistas. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Filmtwine. All rights reserved.</p>
           <p>Movie data and images from TMDB. This product is not endorsed or certified by TMDB.</p>
         </div>
       </div>

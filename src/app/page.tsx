@@ -9,7 +9,7 @@ import type { Movie, MovieResponse } from "@/lib/types";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: { absolute: "Cinematic Vistas | Discover Movies, Trailers and Ratings" },
+  title: { absolute: "Filmtwine | Movie Suggestions, Trailers and Ratings" },
   alternates: { canonical: "/" },
 };
 

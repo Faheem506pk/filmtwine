@@ -3,7 +3,7 @@ import ContactView from "@/components/ContactView";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Questions or feedback about Cinematic Vistas? Send us a message.",
+  description: "Questions or feedback about Filmtwine? Send us a message.",
   alternates: { canonical: "/contact" },
 };
 
