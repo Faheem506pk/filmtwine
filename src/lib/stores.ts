@@ -1,0 +1,77 @@
+"use client";
+
+import { create } from "zustand";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
+import { get, set, del } from "idb-keyval";
+import type { MovieSummary } from "./types";
+
+// IndexedDB storage for zustand. It is async and not limited to ~5 MB like localStorage, so a long
+// watchlist never blocks the page. Falls back to memory when IndexedDB is blocked (private windows).
+const idbStorage: StateStorage = {
+  getItem: async (name) => {
+    try {
+      return (await get<string>(name)) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: async (name, value) => {
+    try {
+      await set(name, value);
+    } catch {
+      /* storage blocked, keep working in memory */
+    }
+  },
+  removeItem: async (name) => {
+    try {
+      await del(name);
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
+interface LibraryState {
+  watchlist: MovieSummary[];
+  favorites: MovieSummary[];
+  hydrated: boolean;
+  toggleWatchlist: (m: MovieSummary) => void;
+  toggleFavorite: (m: MovieSummary) => void;
+  clear: (list: "watchlist" | "favorites") => void;
+}
+
+const flip = (list: MovieSummary[], m: MovieSummary) =>
+  list.some((x) => x.id === m.id) ? list.filter((x) => x.id !== m.id) : [m, ...list];
+
+export const useLibrary = create<LibraryState>()(
+  persist(
+    (set) => ({
+      watchlist: [],
+      favorites: [],
+      hydrated: false,
+      toggleWatchlist: (m) => set((s) => ({ watchlist: flip(s.watchlist, m) })),
+      toggleFavorite: (m) => set((s) => ({ favorites: flip(s.favorites, m) })),
+      clear: (list) => set({ [list]: [] } as Partial<LibraryState>),
+    }),
+    {
+      name: "cinematic-vistas-library",
+      storage: createJSONStorage(() => idbStorage),
+      partialize: (s) => ({ watchlist: s.watchlist, favorites: s.favorites }),
+      onRehydrateStorage: () => () => useLibrary.setState({ hydrated: true }),
+    }
+  )
+);
+
+interface UiState {
+  searchOpen: boolean;
+  menuOpen: boolean;
+  setSearchOpen: (v: boolean) => void;
+  setMenuOpen: (v: boolean) => void;
+}
+
+export const useUi = create<UiState>()((set) => ({
+  searchOpen: false,
+  menuOpen: false,
+  setSearchOpen: (searchOpen) => set({ searchOpen, menuOpen: false }),
+  setMenuOpen: (menuOpen) => set({ menuOpen, searchOpen: false }),
+}));

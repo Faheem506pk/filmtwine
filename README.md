@@ -74,3 +74,13 @@ shadcn/ui for the beautiful UI components
 Tailwind CSS for the styling framework
 
 You can use this README file for your GitHub repository. It provides a comprehensive overview of your project, including features, technologies used, installation instructions, and project structure.
+## Setup (Next.js)
+
+```bash
+npm install
+cp .env.example .env     # add your TMDB_API_KEY (the old VITE_TMDB_API_KEY name still works)
+npm run dev              # http://localhost:8080
+npm run build && npm start
+```
+
+The TMDB key is only used on the server. Search suggestions go through `/api/search`. The watchlist and favorites are stored in the browser's IndexedDB with Zustand.

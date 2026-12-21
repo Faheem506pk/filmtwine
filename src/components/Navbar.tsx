@@ -1,168 +1,106 @@
+"use client";
 
-import { useState, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Search, Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Bookmark, Menu, Search, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useLibrary, useUi } from "@/lib/stores";
 import SearchBar from "./SearchBar";
 
-const Navbar = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
+const navLinks = [
+  { title: "Home", path: "/" },
+  { title: "Movies", path: "/movies" },
+  { title: "About", path: "/about" },
+  { title: "Contact", path: "/contact" },
+];
+
+export default function Navbar() {
+  const pathname = usePathname();
+  const [scrolled, setScrolled] = useState(false);
+  const { searchOpen, menuOpen, setSearchOpen, setMenuOpen } = useUi();
+  const count = useLibrary((s) => s.watchlist.length);
+  const overHero = pathname === "/" && !scrolled;
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 10) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
-    // Close mobile menu when changing routes
-    setIsMenuOpen(false);
-    setIsSearchOpen(false);
-  }, [location]);
+    setMenuOpen(false);
+    setSearchOpen(false);
+  }, [pathname, setMenuOpen, setSearchOpen]);
 
-  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
-  const toggleSearch = () => setIsSearchOpen(!isSearchOpen);
+  // "/" opens search from anywhere, unless the person is already typing in a field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable) {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setSearchOpen]);
 
-  const navLinks = [
-    { title: "Home", path: "/" },
-    { title: "Movies", path: "/movies" },
-    { title: "About", path: "/about" },
-    { title: "Contact", path: "/contact" },
-  ];
+  const tone = overHero ? "text-gray-200 hover:text-white" : "text-muted-foreground hover:text-foreground";
+  const active = (path: string) => (path === "/" ? pathname === "/" : pathname.startsWith(path));
 
   return (
-    <header
-  className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-    location.pathname === "/" && !isScrolled
-      ? "bg-gradient-to-b from-black/50 to-transparent"
-      : "bg-background/80 backdrop-blur-xl  shadow-sm"
-  }`}
->
+    <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-300", overHero ? "bg-gradient-to-b from-black/50 to-transparent" : "bg-background/85 shadow-sm backdrop-blur-xl")}>
+      <div className="px-4 sm:px-6 md:px-12">
+        <div className="flex h-16 items-center justify-between md:h-20">
+          <Link href="/" className="flex items-center font-display text-base font-semibold tracking-tight min-[360px]:text-lg sm:text-xl" aria-label="Cinematic Vistas, home">
+            <span className={cn("pr-1", overHero && "text-white")}>CINEMATIC</span>
+            <span className={overHero ? "text-white/60" : "text-muted-foreground"}>VISTAS</span>
+          </Link>
 
-    <div className=" px-6 md:px-12">
-      <div className="flex items-center justify-between h-16 md:h-20">
-        <Link
-          to="/"
-          className="text-xl font-display font-semibold tracking-tight flex items-center"
-        >
-          <span className={`pr-1 ${location.pathname === "/" && !isScrolled ? "text-white" : ""}`}>CINEMATIC</span>
-          <span className={` ${location.pathname === "/" && !isScrolled ? "text-white/50" : "text-muted-foreground"}`}>VISTAS</span>
-        </Link>
-  
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-8">
-          {navLinks.map((link) => (
-            <Link
-              key={link.path}
-              to={link.path}
-              className={`text-sm font-medium transition-colors relative py-1 story-link ${
-                location.pathname === "/" && !isScrolled
-                  ? location.pathname === link.path
-                    ? "text-white font-semibold"
-                    : "text-gray-300 hover:text-white"
-                  : location.pathname === link.path
-                    ? "text-foreground font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {link.title}
+          <nav className="hidden items-center space-x-8 md:flex" aria-label="Main">
+            {navLinks.map((l) => (
+              <Link key={l.path} href={l.path} aria-current={active(l.path) ? "page" : undefined} className={cn("relative py-1 text-sm font-medium transition-colors story-link", active(l.path) ? (overHero ? "font-semibold text-white" : "font-semibold text-foreground") : tone)}>
+                {l.title}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setSearchOpen(!searchOpen)} aria-label="Search movies" aria-expanded={searchOpen} className={cn("flex h-11 w-11 items-center justify-center rounded-md", tone)}>
+              <Search className="h-5 w-5" />
+            </button>
+            <Link href="/watchlist" aria-label={`Watchlist${count ? `, ${count} saved` : ""}`} className={cn("relative flex h-11 w-11 items-center justify-center rounded-md", tone)}>
+              <Bookmark className="h-5 w-5" />
+              {count > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count > 99 ? "99+" : count}</span>}
             </Link>
-          ))}
-        </nav>
-  
-        {/* Desktop Search and Actions */}
-        <div className="hidden md:flex items-center space-x-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleSearch}
-            className={`${
-              location.pathname === "/" && !isScrolled
-                ? "text-gray-300 hover:text-white hover:bg-transparent"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Search className="h-[1.2rem] w-[1.2rem]" />
-          </Button>
-        </div>
-  
-        {/* Mobile Menu Toggle */}
-        <div className="flex md:hidden items-center space-x-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleSearch}
-            className={`${
-              location.pathname === "/" && !isScrolled
-                ? "text-gray-300 hover:text-white hover:bg-transparent"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Search className="h-5 w-5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleMenu}
-            className={`${
-              location.pathname === "/" && !isScrolled
-                ? "text-gray-300 hover:text-white hover:bg-transparent"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {isMenuOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Menu className="h-5 w-5" />
-            )}
-          </Button>
+            <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} className={cn("flex h-11 w-11 items-center justify-center rounded-md md:hidden", tone)}>
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  
-    {/* Mobile Menu */}
-    {isMenuOpen && (
-      <div className="md:hidden bg-background/95 backdrop-blur-md border-b animate-fade-in">
-        <nav className="container mx-auto px-4 py-4 flex flex-col space-y-4">
-          {navLinks.map((link) => (
-            <Link
-              key={link.path}
-              to={link.path}
-              className={`text-base py-2 px-1 font-medium transition-colors ${
-                location.pathname === link.path
-                  ? "text-foreground font-semibold"
-                  : "text-muted-foreground"
-              }`}
-            >
-              {link.title}
-            </Link>
-          ))}
-        </nav>
-      </div>
-    )}
-  
-    {/* Search Panel (both mobile and desktop) */}
-    {isSearchOpen && (
-      <div className="bg-background/95 backdrop-blur-md border-b animate-fade-in">
-        <div className="container mx-auto px-4 py-4">
-          <SearchBar onClose={toggleSearch} />
+
+      {menuOpen && (
+        <div className="animate-fade-in border-b bg-background/95 backdrop-blur-md md:hidden">
+          <nav className="flex flex-col px-4 py-2 sm:px-6" aria-label="Mobile">
+            {[...navLinks, { title: "Watchlist", path: "/watchlist" }].map((l) => (
+              <Link key={l.path} href={l.path} className={cn("flex min-h-12 items-center text-base font-medium", active(l.path) ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                {l.title}
+              </Link>
+            ))}
+          </nav>
         </div>
-      </div>
-    )}
-  </header>
+      )}
+
+      {searchOpen && (
+        <div className="animate-fade-in border-b bg-background/95 backdrop-blur-md">
+          <div className="mx-auto max-w-3xl px-4 py-4 sm:px-6">
+            <SearchBar onClose={() => setSearchOpen(false)} />
+          </div>
+        </div>
+      )}
+    </header>
   );
-};
-
-export default Navbar;
+}

@@ -1,88 +1,33 @@
-
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Play } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Movie, getImageUrl } from "@/services/api";
+import { truncate } from "@/lib/format";
+import { toSummary, type Movie } from "@/lib/types";
+import Poster from "./Poster";
+import WatchlistButton from "./WatchlistButton";
 
-interface HeroProps {
-  movie: Movie;
-}
-
-const Hero = ({ movie }: HeroProps) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const img = new Image();
-    img.src = getImageUrl(movie.backdrop_path, "original");
-    img.onload = () => setIsLoaded(true);
-  }, [movie.backdrop_path]);
-
+export default function Hero({ movie }: { movie: Movie }) {
   return (
-    <div className="relative h-[70vh] md:h-[calc(70vh+69px)] w-full overflow-hidden">
-      {/* Background Image with Overlay Gradient */}
-      <div 
-        className={`absolute inset-0 bg-muted/50 transition-opacity duration-700 ${
-          isLoaded ? "opacity-0" : "opacity-100"
-        }`}
-      />
-      <div className="absolute inset-0">
-        <img
-          src={getImageUrl(movie.backdrop_path, "original")}
-          alt={movie.title}
-          className={`h-full w-full object-cover object-center transition-opacity duration-1000 ${
-            isLoaded ? "opacity-100" : "opacity-0"
-          }`}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/10" />
+    <section className="relative h-[75svh] min-h-[460px] w-full overflow-hidden md:h-[85svh] min-[2400px]:h-[75svh]" aria-label="Featured film">
+      <div className="absolute inset-0 bg-muted/50">
+        <Poster path={movie.backdrop_path} alt="" sizes="100vw" priority />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-background/30 to-transparent max-md:hidden" />
       </div>
-      
-      {/* Content */}
-      <div className="absolute inset-0 flex items-end md:items-center justify-start">
-        <div className=" px-6 md:px-12 pb-16 md:pb-0 animate-fade-in">
-          <div className="max-w-2xl space-y-4">
-            <div className="inline-block bg-primary/80 backdrop-blur-sm px-3 py-1 rounded text-xs text-white font-medium uppercase tracking-wider animate-fade-in" style={{ animationDelay: "0.3s" }}>
-              Featured Film
-            </div>
-            <h1 
-              className="text-3xl md:text-5xl lg:text-6xl font-bold text-[#1a1a1a] drop-shadow-sm animate-fade-in" 
-              style={{ animationDelay: "0.4s" }}
-            >
-              {movie.title}
-            </h1>
-            <p 
-              className="text-[#1a1a1a] text-sm md:text-base max-w-xl animate-fade-in" 
-              style={{ animationDelay: "0.5s" }}
-            >
-              {movie.overview.length > 200 
-                ? `${movie.overview.substring(0, 200)}...` 
-                : movie.overview}
-            </p>
-            <div 
-              className="flex flex-wrap gap-3 pt-2 animate-fade-in" 
-              style={{ animationDelay: "0.6s" }}
-            >
-              <Button 
-                onClick={() => navigate(`/movie/${movie.id}`)}
-                className="bg-white text-black hover:bg-white/90 font-medium"
-                size="lg"
-              >
-                More Details
+      <div className="absolute inset-0 flex items-end md:items-center">
+        <div className="animate-fade-in px-4 pb-12 sm:px-6 md:px-12 md:pb-0">
+          <div className="max-w-2xl space-y-3 md:space-y-4 min-[2400px]:max-w-4xl">
+            <div className="inline-block rounded bg-primary/90 px-3 py-1 text-xs font-medium uppercase tracking-wider text-primary-foreground">Featured Film</div>
+            <h1 className="text-balance text-3xl font-bold drop-shadow-sm sm:text-4xl md:text-5xl lg:text-6xl min-[2400px]:text-7xl">{movie.title}</h1>
+            <p className="max-w-xl text-sm text-foreground/80 md:text-base min-[2400px]:max-w-3xl min-[2400px]:text-xl">{truncate(movie.overview, 220)}</p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Button asChild size="lg">
+                <Link href={`/movie/${movie.id}`}>More Details</Link>
               </Button>
-              <Button 
-                variant="outline" 
-                className="bg-black/80 backdrop-blur-sm border-white/30 text-white hover:bg-black hover:text-white"
-                size="lg"
-              >
-                <Play className="mr-2 h-4 w-4 fill-current" /> Watch Trailer
-              </Button>
+              <WatchlistButton movie={toSummary(movie)} kind="watchlist" variant="full" className="bg-background/70 backdrop-blur" />
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
-};
-
-export default Hero;
+}
