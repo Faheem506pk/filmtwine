@@ -33,9 +33,19 @@ export default function Navbar() {
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
+    // Also check when the page finishes loading or comes back from the back button, because the browser may restore
+    // the scroll position after the first check.
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("load", onScroll);
+    window.addEventListener("pageshow", onScroll);
+    const frame = requestAnimationFrame(onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("load", onScroll);
+      window.removeEventListener("pageshow", onScroll);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -60,7 +70,7 @@ export default function Navbar() {
   const active = (path: string) => (path === "/" ? pathname === "/" : pathname.startsWith(path));
 
   return (
-    <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-300", overHero ? "bg-gradient-to-b from-black/50 to-transparent" : "bg-background/85 shadow-sm backdrop-blur-xl")}>
+    <header className={cn("fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-200", overHero ? "bg-gradient-to-b from-black/50 to-transparent" : "bg-background/85 shadow-sm backdrop-blur-xl")}>
       <div className="px-4 sm:px-6 md:px-12">
         <div className="flex h-16 items-center justify-between md:h-20">
           <Link href="/" className="flex items-center gap-2.5 font-display text-base font-semibold tracking-tight min-[360px]:text-lg sm:text-xl" aria-label="Filmtwine, home">

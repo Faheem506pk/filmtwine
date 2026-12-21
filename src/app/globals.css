@@ -168,9 +168,10 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  /* No smooth scrolling on the page: when a new page opens, the browser must jump to the top at once. A slow glide
+     left the header in its solid state over the banner until it arrived. */
+  html { -webkit-text-size-adjust: 100%; }
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   }
   /* Big screens: scale the whole interface up instead of leaving tiny content in a huge window. */
