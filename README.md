@@ -24,6 +24,10 @@
 
 The request is parsed with plain rules: genre words, mood words ("cozy", "mind-bending"), decades ("90s"), languages, quality words ("best", "hidden gem"), length ("short"), "not too violent", and "like <movie>". The result becomes a TMDB discover query, or the recommendations of the movie you named. If a mix is too strict to return enough films, one rule is loosened at a time. Movies you saved can also drive the picks when you ask to be surprised.
 
+## Vibe search (free, in the browser)
+
+"Match my vibe" on the For You page compares the feel of a sentence with about 250 movies using a small open model (all-MiniLM-L6-v2) that runs on the visitor's device in a web worker. There is no key, no server cost and the sentence never leaves the browser. The first use downloads about 25 MB (the library from jsDelivr, pinned to one version, and the model from Hugging Face) and learns the movies once; the results are saved in IndexedDB, so later searches are instant.
+
 ## SEO and AI search
 
 - Server-rendered pages with unique titles, descriptions and canonical links.

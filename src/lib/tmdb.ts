@@ -81,3 +81,19 @@ export async function findMovie(title: string, year?: number): Promise<Movie | n
   };
   return (await tryFind(year)) ?? (year ? await tryFind(undefined) : null);
 }
+
+// A broad pool for vibe search: popular and top rated films plus the most popular of each main genre, so every kind of
+// feeling has something to match. It is fetched once a day and compared on the visitor's device.
+export async function getVibePool(): Promise<Movie[]> {
+  const genres = [35, 10751, 10749, 16, 18, 53, 27, 878, 12, 9648, 14, 80]; // comedy, family, romance, animation, drama, thriller, horror, sci-fi, adventure, mystery, fantasy, crime
+  const jobs = [
+    ...[1, 2].map((page) => tmdb<MovieResponse>("/movie/popular", { page, include_adult: "false" }, 86400)),
+    ...[1, 2].map((page) => tmdb<MovieResponse>("/movie/top_rated", { page, include_adult: "false" }, 86400)),
+    ...genres.map((g) => tmdb<MovieResponse>("/discover/movie", { with_genres: g, sort_by: "popularity.desc", "vote_count.gte": 800, include_adult: "false" }, 86400)),
+  ];
+  const seen = new Set<number>();
+  return (await Promise.all(jobs.map((j) => j.then((r) => r.results).catch(() => [] as Movie[]))))
+    .flat()
+    .filter((m) => m.poster_path && m.overview && m.overview.length > 40 && !seen.has(m.id) && (seen.add(m.id), true))
+    .slice(0, 260);
+}

@@ -6,6 +6,7 @@ import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MovieCard from "@/components/MovieCard";
 import { cached } from "@/lib/cache";
+import { vibeSearch } from "@/lib/vibe";
 import { useLibrary } from "@/lib/stores";
 import { toSummary, type Movie } from "@/lib/types";
 
@@ -20,6 +21,7 @@ export default function AskPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
   const [personal, setPersonal] = useState(true);
+  const [status, setStatus] = useState("");
   const busyRef = useRef(false);
   // Selectors must return stable values, otherwise zustand re-renders forever. Combine outside the selector.
   const favorites = useLibrary((s) => s.favorites);
@@ -67,6 +69,33 @@ export default function AskPage() {
     }
   };
 
+  // Vibe search runs a small model on this device. The question is never sent anywhere.
+  const vibe = async (question: string) => {
+    const q = question.trim();
+    if (q.length < 3 || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setText("");
+    const index = entries.length;
+    setEntries((e) => [...e, { question: q }]);
+    const shown = entries.flatMap((e) => e.answer?.picks.map((p) => p.movie.id) ?? []);
+    try {
+      const matches = await vibeSearch(q, [...saved.map((m) => m.id), ...shown], setStatus);
+      const answer: Answer = {
+        reply: "Here are movies that match the feel of what you wrote. The matching ran on your device.",
+        picks: matches.map((m) => ({ movie: m.movie, reason: `${Math.round(Math.max(0, m.score) * 100)}% match. ${m.movie.overview.split(/(?<=[.!?])\s/)[0].slice(0, 110)}` })),
+        followUps: [],
+      };
+      setEntries((all) => all.map((e, i) => (i === index ? { ...e, answer } : e)));
+    } catch {
+      setEntries((all) => all.map((e, i) => (i === index ? { ...e, error: "Vibe search could not start. It needs an internet connection the first time. Please try again." } : e)));
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      setStatus("");
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16 pt-24 sm:px-6 md:pt-28">
       <header className="mb-8">
@@ -92,9 +121,14 @@ export default function AskPage() {
             <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} className="h-4 w-4" />
             Use my watchlist and favorites{saved.length ? ` (${saved.length})` : ""}
           </label>
-          <Button type="submit" size="lg" disabled={busy || text.trim().length < 2} className="gap-2">
-            <Sparkles className="h-4 w-4" /> {busy ? "Thinking..." : "Suggest movies"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="lg" variant="outline" disabled={busy || text.trim().length < 3} onClick={() => void vibe(text)} title="Matches the feel of your words using a small model that runs on your device">
+              Match my vibe
+            </Button>
+            <Button type="submit" size="lg" disabled={busy || text.trim().length < 2} className="gap-2">
+              <Sparkles className="h-4 w-4" /> {busy ? "Thinking..." : "Suggest movies"}
+            </Button>
+          </div>
         </div>
       </form>
 
@@ -103,6 +137,8 @@ export default function AskPage() {
           {STARTERS.map((s) => <button key={s} type="button" onClick={() => ask(s)} disabled={busy} className="min-h-10 rounded-full border px-4 text-sm hover:bg-muted">{s}</button>)}
         </div>
       )}
+
+      {status && <p role="status" className="mb-4 rounded-lg border bg-muted/40 p-3 text-sm">{status}</p>}
 
       <div className="mt-8 space-y-12" aria-live="polite">
         {entries.map((e, i) => (
@@ -113,6 +149,7 @@ export default function AskPage() {
             {e.answer && (
               <>
                 <p className="mb-5 max-w-3xl text-lg">{e.answer.reply}</p>
+                {e.answer.reply.startsWith("I did not catch") && <button type="button" onClick={() => void vibe(e.question)} disabled={busy} className="mb-5 min-h-10 rounded-full border px-4 text-sm hover:bg-muted">Try vibe search instead</button>}
                 {e.answer.picks.length > 0 ? (
                   <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 md:gap-x-6 xl:grid-cols-5">
                     {e.answer.picks.map((p) => (
@@ -137,7 +174,7 @@ export default function AskPage() {
         <div ref={endRef} />
       </div>
 
-      <p className="mt-12 text-xs text-muted-foreground">Filmtwine matches your words to genres, moods, years and similar films in the movie database. Your saved movies stay on your device and are only used to find similar films. <Link href="/movies" className="underline">Browse all movies</Link></p>
+      <p className="mt-12 text-xs text-muted-foreground">Filmtwine matches your words to genres, moods, years and similar films in the movie database. &quot;Match my vibe&quot; runs a small free model on your device, so your words stay with you. Your saved movies stay on your device and are only used to find similar films. <Link href="/movies" className="underline">Browse all movies</Link></p>
     </div>
   );
 }
