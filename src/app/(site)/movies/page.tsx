@@ -1,35 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import MovieFilters from "@/components/MovieFilters";
-import MovieGrid from "@/components/MovieGrid";
 import Pagination from "@/components/Pagination";
 import JsonLd from "@/components/JsonLd";
-import { GENRES, LANGUAGES, SORTS, genreName } from "@/lib/genres";
+import { genreName } from "@/lib/genres";
+import InfiniteGrid from "@/components/InfiniteGrid";
+import { filterQuery, parseFilters, type SP } from "@/lib/movie-filters";
 import { getFilteredMovies, type FilterParams } from "@/lib/tmdb";
 import { absoluteUrl } from "@/lib/site";
 import { movieHref } from "@/lib/slug";
-
-type SP = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-
-// Everything from the URL is checked here, so nothing odd ever reaches the TMDB request.
-function parse(sp: SP): FilterParams {
-  const genres = first(sp.genre).split(",").map(Number).filter((id) => GENRES.some((g) => g.id === id)).slice(0, 4);
-  const year = Number(first(sp.year));
-  const rating = Number(first(sp.rating));
-  const lang = first(sp.lang);
-  const sort = first(sp.sort);
-  const page = Number(first(sp.page));
-  return {
-    q: first(sp.q).trim().slice(0, 80) || undefined,
-    genres,
-    year: Number.isInteger(year) && year >= 1900 && year <= new Date().getFullYear() + 2 ? year : undefined,
-    minRating: [5, 6, 7, 8].includes(rating) ? rating : undefined,
-    language: LANGUAGES.some((l) => l.code === lang) ? lang : undefined,
-    sort: SORTS.some((s) => s.value === sort) ? sort : "popularity.desc",
-    page: Number.isInteger(page) && page > 0 ? Math.min(page, 500) : 1,
-  };
-}
 
 const titleFor = (f: FilterParams) => {
   if (f.q) return `Results for "${f.q}"`;
@@ -38,7 +17,7 @@ const titleFor = (f: FilterParams) => {
 };
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
-  const f = parse(await searchParams);
+  const f = parseFilters(await searchParams);
   const plainGenre = f.genres.length === 1 && !f.q && !f.year && !f.minRating && !f.language && f.sort === "popularity.desc" && f.page === 1;
   const plain = !f.q && !f.genres.length && !f.year && !f.minRating && !f.language && f.sort === "popularity.desc";
   const indexable = plain || plainGenre;
@@ -87,10 +66,18 @@ async function Results({ f }: { f: FilterParams }) {
     <>
       <JsonLd data={list} />
       <p className="mb-4 text-sm text-muted-foreground" aria-live="polite">
-        {data.total_results.toLocaleString()} movies{f.q ? ` match your search` : ""} · page {data.page} of {Math.min(data.total_pages, 500)}
+        {data.total_results.toLocaleString()} movies{f.q ? ` match your search` : ""}
       </p>
-      <MovieGrid movies={data.results} emptyText={f.q ? "No movies match this search. Try a different title or remove a filter." : "No movies match these filters. Try removing one."} />
-      <Pagination page={data.page} totalPages={data.total_pages} hrefFor={qs} />
+      <InfiniteGrid
+        key={filterQuery(f)}
+        initial={data.results}
+        startPage={data.page}
+        totalPages={Math.min(data.total_pages, 500)}
+        query={filterQuery(f)}
+        emptyText={f.q ? "No movies match this search. Try a different title or remove a filter." : "No movies match these filters. Try removing one."}
+      />
+      {/* Numbered links stay for browsers without JavaScript; everyone else just keeps scrolling. */}
+      <noscript><Pagination page={data.page} totalPages={data.total_pages} hrefFor={qs} /></noscript>
     </>
   );
 }
@@ -104,7 +91,7 @@ function Skeleton() {
 }
 
 export default async function MoviesPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const f = parse(await searchParams);
+  const f = parseFilters(await searchParams);
   return (
     <div className="px-4 pb-12 pt-24 sm:px-6 md:px-12 md:pt-28">
       <div className="mx-auto mb-8 max-w-5xl space-y-6">
