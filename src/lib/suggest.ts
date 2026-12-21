@@ -1,6 +1,7 @@
 import "server-only";
 import { GENRES, LANGUAGES, genreName } from "./genres";
 import { findMovie, tmdb } from "./tmdb";
+import { isAdultMovie } from "./adult-filter.mjs";
 import type { Movie, MovieDetails, MovieResponse } from "./types";
 
 // Filmtwine reads the request with plain rules (genres, moods, decades, languages, "like <movie>") and
@@ -345,7 +346,7 @@ export async function runIntent(it: Intent, taste: TasteItem[], exclude: number[
   const picks: Pick[] = [];
   const used = new Set<number>();
   const take = (movie: Movie, source?: string) => {
-    if (used.has(movie.id) || seen.has(movie.id) || !movie.poster_path || picks.length >= 8) return;
+    if (used.has(movie.id) || seen.has(movie.id) || !movie.poster_path || picks.length >= 8 || isAdultMovie(movie)) return;
     used.add(movie.id);
     const genres = (it.genres.length ? movie.genre_ids.filter((g) => it.genres.includes(g)) : movie.genre_ids).slice(0, 2).map((g) => genreName(g)).filter(Boolean).join(" and ");
     const year = movie.release_date?.slice(0, 4);

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Movie, MovieDetails, MovieResponse } from "./types";
+import { isAdultMovie } from "./adult-filter.mjs";
 
 // The key stays on the server. VITE_TMDB_API_KEY is still read so the existing Vercel setting keeps working.
 const API_KEY = process.env.TMDB_API_KEY || process.env.VITE_TMDB_API_KEY;
@@ -19,7 +20,7 @@ export type ListKind = "trending" | "now_playing" | "upcoming" | "top_rated" | "
 
 export function getList(kind: ListKind, page = 1) {
   const path = kind === "trending" ? "/trending/movie/week" : `/movie/${kind}`;
-  return tmdb<MovieResponse>(path, { page, include_adult: "false" });
+  return tmdb<MovieResponse>(path, { page, include_adult: "false" }).then((r) => ({ ...r, results: r.results.filter((m) => !isAdultMovie(m)) }));
 }
 
 export function getMovie(id: string) {
@@ -49,8 +50,9 @@ export async function getFilteredMovies(f: FilterParams): Promise<MovieResponse>
     if (by === "vote_average.desc") results = [...results].sort((a, b) => b.vote_average - a.vote_average);
     if (by === "primary_release_date.desc") results = [...results].sort((a, b) => (b.release_date || "").localeCompare(a.release_date || ""));
     if (by === "primary_release_date.asc") results = [...results].sort((a, b) => (a.release_date || "9").localeCompare(b.release_date || "9"));
-    return { ...data, results };
+    return { ...data, results: results.filter((m) => !isAdultMovie(m)) };
   }
+  const clean = (r: MovieResponse) => ({ ...r, results: r.results.filter((m) => !isAdultMovie(m)) });
   return tmdb<MovieResponse>("/discover/movie", {
     page,
     include_adult: "false",
@@ -61,12 +63,12 @@ export async function getFilteredMovies(f: FilterParams): Promise<MovieResponse>
     // Rating sorts are meaningless without enough votes, and unreleased films have no votes at all.
     "vote_count.gte": f.sort === "vote_average.desc" ? 300 : f.minRating ? 50 : undefined,
     with_original_language: f.language,
-  });
+  }).then(clean);
 }
 
 export async function searchSuggestions(q: string): Promise<Movie[]> {
   const data = await tmdb<MovieResponse>("/search/movie", { query: q, include_adult: "false" }, 3600);
-  return data.results.slice(0, 6);
+  return data.results.filter((m) => !isAdultMovie(m)).slice(0, 6);
 }
 
 // Finds one real movie for a title the assistant named. Wrong or invented titles simply come back null.
@@ -94,6 +96,6 @@ export async function getVibePool(): Promise<Movie[]> {
   const seen = new Set<number>();
   return (await Promise.all(jobs.map((j) => j.then((r) => r.results).catch(() => [] as Movie[]))))
     .flat()
-    .filter((m) => m.poster_path && m.overview && m.overview.length > 40 && !seen.has(m.id) && (seen.add(m.id), true))
+    .filter((m) => m.poster_path && m.overview && m.overview.length > 40 && !isAdultMovie(m) && !seen.has(m.id) && (seen.add(m.id), true))
     .slice(0, 260);
 }

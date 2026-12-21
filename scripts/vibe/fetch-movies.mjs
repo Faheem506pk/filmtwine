@@ -4,6 +4,7 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isAdultMovie } from "../../src/lib/adult-filter.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const cache = path.join(root, "scripts/vibe/.cache");
@@ -63,7 +64,7 @@ await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
   while (next < todo.length) {
     const id = todo[next++];
     const m = await one(id);
-    if (m && m.poster_path && m.overview) {
+    if (m && m.poster_path && m.overview && !isAdultMovie(m)) {
       stream.write(JSON.stringify({ id: m.id, title: m.title, release_date: m.release_date || "", poster_path: m.poster_path, vote_average: m.vote_average, vote_count: m.vote_count, genre_ids: (m.genres || []).map((g) => g.id), overview: m.overview }) + "\n");
       got++;
     } else skipped++;

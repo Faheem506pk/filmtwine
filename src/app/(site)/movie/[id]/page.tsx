@@ -11,6 +11,7 @@ import WatchlistButton from "@/components/WatchlistButton";
 import { formatCurrency, formatRuntime, isoDuration, truncate, yearOf } from "@/lib/format";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { getMovie } from "@/lib/tmdb";
+import { isAdultMovie } from "@/lib/adult-filter.mjs";
 import { movieIdFrom, movieSlug } from "@/lib/slug";
 import { toSummary, type MovieDetails } from "@/lib/types";
 
@@ -28,7 +29,8 @@ async function load(id: string): Promise<MovieDetails | null> {
   const num = movieIdFrom(id);
   if (!num) return null;
   try {
-    return await getMovie(num);
+    const movie = await getMovie(num);
+    return isAdultMovie(movie) ? null : movie;
   } catch {
     return null;
   }
