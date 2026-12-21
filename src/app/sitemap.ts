@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: absoluteUrl("/movies"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: absoluteUrl("/ask"), changeFrequency: "monthly", priority: 0.6 },
+    { url: absoluteUrl("/genie"), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/about"), changeFrequency: "yearly", priority: 0.3 },
     { url: absoluteUrl("/contact"), changeFrequency: "yearly", priority: 0.3 },
     ...GENRES.map((g) => ({ url: absoluteUrl(`/movies?genre=${g.id}`), lastModified: now, changeFrequency: "daily" as const, priority: 0.7 })),

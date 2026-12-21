@@ -14,6 +14,7 @@ const navLinks = [
   { title: "Home", path: "/" },
   { title: "Movies", path: "/movies" },
   { title: "For You", path: "/ask" },
+  { title: "Genie", path: "/genie" },
   { title: "About", path: "/about" },
   { title: "Contact", path: "/contact" },
 ];

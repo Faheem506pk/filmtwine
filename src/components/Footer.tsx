@@ -26,6 +26,7 @@ export default function Footer() {
               <li><Link href="/movies" className={links}>All movies</Link></li>
               <li><Link href="/movies?sort=vote_average.desc" className={links}>Top rated</Link></li>
               <li><Link href="/movies?sort=primary_release_date.desc" className={links}>Newest</Link></li>
+              <li><Link href="/genie" className={links}>Movie Genie</Link></li>
               <li><Link href="/watchlist" className={links}>My watchlist</Link></li>
             </ul>
           </nav>

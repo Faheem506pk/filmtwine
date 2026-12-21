@@ -34,17 +34,18 @@ const started = Date.now();
 const page = `<!doctype html><meta charset="utf-8"><title>vibe build</title><script type="module">
 const N = ${WORKERS};
 const src = \`
+const O = "\${location.origin}";
 import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js";
 env.allowLocalModels = false;
 const ex = await pipeline("feature-extraction", "${VIBE_MODEL}", { dtype: "q8" });
 while (true) {
-  const j = await (await fetch("/job")).json();
+  const j = await (await fetch(O + "/job")).json();
   if (j.done) break;
   if (j.wait) { await new Promise((r) => setTimeout(r, 1000)); continue; }
   const out = (await ex(j.texts, { pooling: "mean", normalize: true })).tolist();
   const bytes = new Int8Array(out.length * ${VIBE_DIM});
   out.forEach((v, i) => v.forEach((x, k) => { bytes[i * ${VIBE_DIM} + k] = Math.max(-127, Math.min(127, Math.round(x * 127))); }));
-  await fetch("/result?start=" + j.start, { method: "POST", body: bytes });
+  await fetch(O + "/result?start=" + j.start, { method: "POST", body: bytes });
 }
 postMessage("done");\`;
 const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));

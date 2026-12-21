@@ -23,6 +23,7 @@ const intro = () => [
   `- [Home](${SITE_URL}/): trending, now playing, top rated and upcoming movies.`,
   `- [For You](${SITE_URL}/ask): describe what you feel like watching and get suggestions with a reason for each.`,
   `- [Movies](${SITE_URL}/movies): search and filter every movie.`,
+  `- [Movie Genie](${SITE_URL}/genie): think of a movie, answer yes or no questions, and the genie guesses it.`,
   `- [About](${SITE_URL}/about)`,
   `- [Contact](${SITE_URL}/contact)`,
   "",
