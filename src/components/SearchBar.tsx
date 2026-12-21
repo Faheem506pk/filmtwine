@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { cached } from "@/lib/cache";
 import { yearOf } from "@/lib/format";
 import type { MovieSummary } from "@/lib/types";
+import { movieHref } from "@/lib/slug";
 
 export default function SearchBar({ onClose }: { onClose?: () => void }) {
   const router = useRouter();
@@ -62,7 +63,7 @@ export default function SearchBar({ onClose }: { onClose?: () => void }) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (active >= 0 && items[active]) return go(`/movie/${items[active].id}`);
+    if (active >= 0 && items[active]) return go(movieHref(items[active]));
     if (query.trim()) go(`/movies?q=${encodeURIComponent(query.trim())}`);
   };
 
@@ -115,7 +116,7 @@ export default function SearchBar({ onClose }: { onClose?: () => void }) {
           {failed && items.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">Suggestions are unavailable. Press Enter to search anyway.</li>}
           {items.map((m, i) => (
             <li key={m.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
-              <button type="button" onMouseEnter={() => setActive(i)} onClick={() => go(`/movie/${m.id}`)} className={`flex w-full items-center gap-3 rounded-md px-2 py-2 text-left ${i === active ? "bg-muted" : "hover:bg-muted/60"}`}>
+              <button type="button" onMouseEnter={() => setActive(i)} onClick={() => go(movieHref(m))} className={`flex w-full items-center gap-3 rounded-md px-2 py-2 text-left ${i === active ? "bg-muted" : "hover:bg-muted/60"}`}>
                 <span className="relative h-14 w-10 flex-shrink-0 overflow-hidden rounded bg-muted">
                   <Image src={m.poster_path || "/placeholder.svg"} alt="" fill sizes="40px" className="object-cover" />
                 </span>

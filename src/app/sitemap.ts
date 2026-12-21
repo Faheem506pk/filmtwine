@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getList, type ListKind } from "@/lib/tmdb";
 import { GENRES } from "@/lib/genres";
 import { absoluteUrl } from "@/lib/site";
+import { movieHref } from "@/lib/slug";
 
 export const revalidate = 86400;
 
@@ -25,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const m of list?.results ?? []) {
       if (seen.has(m.id)) continue;
       seen.add(m.id);
-      movies.push({ url: absoluteUrl(`/movie/${m.id}`), lastModified: now, changeFrequency: "weekly", priority: 0.6 });
+      movies.push({ url: absoluteUrl(movieHref(m)), lastModified: now, changeFrequency: "weekly", priority: 0.6 });
     }
   }
   return [...fixed, ...movies];

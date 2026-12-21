@@ -5,6 +5,7 @@ import JsonLd from "@/components/JsonLd";
 import { getList } from "@/lib/tmdb";
 import { absoluteUrl } from "@/lib/site";
 import type { Movie, MovieResponse } from "@/lib/types";
+import { movieHref } from "@/lib/slug";
 
 export const revalidate = 3600;
 
@@ -32,7 +33,7 @@ export default async function HomePage() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "Trending movies this week",
-    itemListElement: trending.results.slice(0, 10).map((m, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(`/movie/${m.id}`) })),
+    itemListElement: trending.results.slice(0, 10).map((m, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(movieHref(m)) })),
   };
 
   if (nothing) {

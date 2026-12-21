@@ -1,5 +1,6 @@
 import { GENRES } from "./genres";
 import { SITE_NAME, SITE_URL } from "./site";
+import { movieHref } from "./slug";
 import { getList } from "./tmdb";
 
 // Plain-text guide for AI assistants (the llms.txt convention, https://llmstxt.org). Only facts that are already on the site.
@@ -41,7 +42,7 @@ const intro = () => [
 export async function buildLlmsTxt() {
   const [trending, top] = await Promise.all([getList("trending").catch(() => null), getList("top_rated").catch(() => null)]);
   const lines = (title: string, list: Awaited<ReturnType<typeof getList>> | null) =>
-    list ? ["", `## ${title}`, "", ...list.results.slice(0, 15).map((m) => `- [${m.title}${m.release_date ? ` (${m.release_date.slice(0, 4)})` : ""}](${SITE_URL}/movie/${m.id}): rated ${m.vote_average.toFixed(1)} out of 10`)] : [];
+    list ? ["", `## ${title}`, "", ...list.results.slice(0, 15).map((m) => `- [${m.title}${m.release_date ? ` (${m.release_date.slice(0, 4)})` : ""}](${SITE_URL}${movieHref(m)}): rated ${m.vote_average.toFixed(1)} out of 10`)] : [];
   return [...intro(), ...lines("Trending this week", trending), ...lines("Top rated", top), "", "## Optional", "", `- [Sitemap](${SITE_URL}/sitemap.xml)`, ""].join("\n");
 }
 
@@ -49,7 +50,7 @@ export async function buildLlmsFullTxt() {
   const lists = await Promise.all((["trending", "now_playing", "top_rated", "upcoming"] as const).map((k) => getList(k).catch(() => null)));
   const names = ["Trending this week", "Now playing", "Top rated", "Coming soon"];
   const body = lists.flatMap((l, i) =>
-    l ? ["", `## ${names[i]}`, "", ...l.results.map((m) => `### ${m.title}${m.release_date ? ` (${m.release_date.slice(0, 4)})` : ""}\nURL: ${SITE_URL}/movie/${m.id}\nRating: ${m.vote_average.toFixed(1)} out of 10 from ${m.vote_count} votes\n${m.overview || ""}\n`)] : []
+    l ? ["", `## ${names[i]}`, "", ...l.results.map((m) => `### ${m.title}${m.release_date ? ` (${m.release_date.slice(0, 4)})` : ""}\nURL: ${SITE_URL}${movieHref(m)}\nRating: ${m.vote_average.toFixed(1)} out of 10 from ${m.vote_count} votes\n${m.overview || ""}\n`)] : []
   );
   return [...intro(), ...body].join("\n");
 }

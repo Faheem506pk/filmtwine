@@ -5,6 +5,7 @@ import { yearOf } from "@/lib/format";
 import type { MovieSummary } from "@/lib/types";
 import Poster from "./Poster";
 import WatchlistButton from "./WatchlistButton";
+import { movieHref } from "@/lib/slug";
 
 interface Props {
   movie: MovieSummary;
@@ -17,7 +18,7 @@ export default function MovieCard({ movie, className, sizes = "(min-width: 1280p
   const year = yearOf(movie.release_date);
   return (
     <div className={cn("group relative overflow-hidden rounded-lg bg-muted/30", className)}>
-      <Link href={`/movie/${movie.id}`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${movie.title}${year ? ` (${year})` : ""}`}>
+      <Link href={movieHref(movie)} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${movie.title}${year ? ` (${year})` : ""}`}>
         <div className="relative aspect-[2/3] w-full overflow-hidden bg-muted/50">
           <Poster path={movie.poster_path} alt={movie.title} sizes={sizes} priority={priority} className="transition-transform duration-500 group-hover:scale-105" />
         </div>

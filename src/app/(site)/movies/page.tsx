@@ -7,6 +7,7 @@ import JsonLd from "@/components/JsonLd";
 import { GENRES, LANGUAGES, SORTS, genreName } from "@/lib/genres";
 import { getFilteredMovies, type FilterParams } from "@/lib/tmdb";
 import { absoluteUrl } from "@/lib/site";
+import { movieHref } from "@/lib/slug";
 
 type SP = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -80,7 +81,7 @@ async function Results({ f }: { f: FilterParams }) {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: titleFor(f),
-    itemListElement: data.results.slice(0, 20).map((m, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(`/movie/${m.id}`) })),
+    itemListElement: data.results.slice(0, 20).map((m, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(movieHref(m)) })),
   };
   return (
     <>

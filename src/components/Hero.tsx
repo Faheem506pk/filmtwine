@@ -4,6 +4,7 @@ import { truncate } from "@/lib/format";
 import { toSummary, type Movie } from "@/lib/types";
 import Poster from "./Poster";
 import WatchlistButton from "./WatchlistButton";
+import { movieHref } from "@/lib/slug";
 
 export default function Hero({ movie }: { movie: Movie }) {
   return (
@@ -22,7 +23,7 @@ export default function Hero({ movie }: { movie: Movie }) {
             <p className="max-w-xl text-sm text-white/85 drop-shadow md:text-base min-[2400px]:max-w-3xl min-[2400px]:text-xl">{truncate(movie.overview, 220)}</p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Button asChild size="lg" className="bg-white text-black hover:bg-white/90">
-                <Link href={`/movie/${movie.id}`}>More Details</Link>
+                <Link href={movieHref(movie)}>More Details</Link>
               </Button>
               <WatchlistButton movie={toSummary(movie)} kind="watchlist" variant="full" className="border-white/40 bg-white/15 text-white backdrop-blur hover:bg-white/25 hover:text-white" />
             </div>

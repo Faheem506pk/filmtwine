@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Calendar, Clock, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import JsonLd from "@/components/JsonLd";
@@ -11,6 +11,7 @@ import WatchlistButton from "@/components/WatchlistButton";
 import { formatCurrency, formatRuntime, isoDuration, truncate, yearOf } from "@/lib/format";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { getMovie } from "@/lib/tmdb";
+import { movieIdFrom, movieSlug } from "@/lib/slug";
 import { toSummary, type MovieDetails } from "@/lib/types";
 
 export const revalidate = 86400;
@@ -23,10 +24,11 @@ export async function generateStaticParams() {
 type Params = { id: string };
 
 async function load(id: string): Promise<MovieDetails | null> {
-  // Only digits are ever sent to TMDB.
-  if (!/^\d{1,9}$/.test(id)) return null;
+  // Only the digits are ever sent to TMDB, whatever words follow them in the address.
+  const num = movieIdFrom(id);
+  if (!num) return null;
   try {
-    return await getMovie(id);
+    return await getMovie(num);
   } catch {
     return null;
   }
@@ -43,8 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return {
     title,
     description,
-    alternates: { canonical: `/movie/${m.id}` },
-    openGraph: { type: "video.movie", title: `${title} | ${SITE_NAME}`, description, url: absoluteUrl(`/movie/${m.id}`), images: image ? [{ url: image, width: 1280, height: 720, alt: m.title }] : undefined },
+    alternates: { canonical: `/movie/${movieSlug(m)}` },
+    openGraph: { type: "video.movie", title: `${title} | ${SITE_NAME}`, description, url: absoluteUrl(`/movie/${movieSlug(m)}`), images: image ? [{ url: image, width: 1280, height: 720, alt: m.title }] : undefined },
     twitter: { card: "summary_large_image", title, description, images: image ? [image] : undefined },
   };
 }
@@ -53,6 +55,8 @@ export default async function MoviePage({ params }: { params: Promise<Params> })
   const { id } = await params;
   const movie = await load(id);
   if (!movie) notFound();
+  // An address without the title, or with an old title, goes to the one canonical address.
+  if (id !== movieSlug(movie)) permanentRedirect(`/movie/${movieSlug(movie)}`);
 
   const videos = (movie.videos?.results ?? [])
     .filter((v) => v.site === "YouTube" && ["Trailer", "Teaser", "Clip"].includes(v.type))
@@ -68,8 +72,8 @@ export default async function MoviePage({ params }: { params: Promise<Params> })
     "@graph": [
       {
         "@type": "Movie",
-        "@id": absoluteUrl(`/movie/${movie.id}#movie`),
-        url: absoluteUrl(`/movie/${movie.id}`),
+        "@id": absoluteUrl(`/movie/${movieSlug(movie)}#movie`),
+        url: absoluteUrl(`/movie/${movieSlug(movie)}`),
         name: movie.title,
         description: movie.overview || undefined,
         image: movie.poster_path ? `https://image.tmdb.org/t/p/w780${movie.poster_path}` : undefined,
@@ -86,7 +90,7 @@ export default async function MoviePage({ params }: { params: Promise<Params> })
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
           { "@type": "ListItem", position: 2, name: "Movies", item: absoluteUrl("/movies") },
-          { "@type": "ListItem", position: 3, name: movie.title, item: absoluteUrl(`/movie/${movie.id}`) },
+          { "@type": "ListItem", position: 3, name: movie.title, item: absoluteUrl(`/movie/${movieSlug(movie)}`) },
         ],
       },
     ],
