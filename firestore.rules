@@ -42,8 +42,8 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['watchlist','favorites','watched','hidden'])
           && request.resource.data.watchlist.size() <= 500
           && request.resource.data.favorites.size() <= 500
-          && request.resource.data.get('watched', []).size() <= 3000
-          && request.resource.data.get('hidden', []).size() <= 3000;
+          && request.resource.data.get('watched', []).size() <= 1500
+          && request.resource.data.get('hidden', []).size() <= 1500;
         allow delete: if isOwner(uid);
       }
     }
