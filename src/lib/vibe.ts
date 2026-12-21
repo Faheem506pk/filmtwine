@@ -82,7 +82,15 @@ function rankIndex(index: Index, q: number[], skip: Set<number>): VibeMatch[] {
     for (let k = 0; k < VIBE_DIM; k++) sum += vecs[base + k] * q[k];
     scored.push({ i, s: sum / 127 });
   }
-  return scored.sort((a, b) => b.s - a.s).slice(0, 8).map(({ i, s }) => ({ movie: fromRow(index.movies[i]), score: s }));
+  // Among the 150 closest feels, prefer films people know and rate well. The index is sorted by votes, so the position
+  // is a fair measure of fame. Without this, a lesser-known film that happens to use the right words can win.
+  const closest = scored.sort((a, b) => b.s - a.s).slice(0, 150);
+  const lift = (i: number, rating: number) => 0.06 * (1 - Math.min(i, 6000) / 6000) + 0.012 * Math.max(-2, Math.min(2.5, rating - 6.5));
+  return closest
+    .map(({ i, s }) => ({ i, s, final: s + lift(i, index.movies[i][4] as number) }))
+    .sort((a, b) => b.final - a.final)
+    .slice(0, 8)
+    .map(({ i, s }) => ({ movie: fromRow(index.movies[i]), score: s }));
 }
 
 // ---- Fallback: a small live pool learned on the device, used only if the prepared index is not published ----

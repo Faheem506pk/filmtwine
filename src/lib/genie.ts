@@ -45,8 +45,8 @@ export function buildPredicates(rows: Row[]): Predicate[] {
 }
 
 const FACTOR: Record<Answer, [number, number]> = {
-  // [weight kept when the film fits the question, weight kept when it does not]. Never exactly 0, so one wrong answer can be recovered from.
-  yes: [1, 0.02], probably: [1, 0.3], unknown: [1, 1], "probably-not": [0.3, 1], no: [0.02, 1],
+  // [weight kept when the film fits the question, weight kept when it does not]. Never close to 0, because players sometimes answer wrongly. A wrong answer then costs the right film some weight but does not rule it out.
+  yes: [1, 0.1], probably: [1, 0.4], unknown: [1, 1], "probably-not": [0.4, 1], no: [0.1, 1],
 };
 
 export interface Step { predicate: Predicate; answer: Answer }

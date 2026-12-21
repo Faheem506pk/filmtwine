@@ -1,10 +1,13 @@
 // Filmtwine shows no adult films. TMDB's own adult flag is the first filter, and TMDB queries ask for include_adult=false.
-// This second filter reads the title and description for clearly explicit terms, because the flag can be missing on some entries.
-// It is deliberately narrow: words like "naked" or "lust" appear in many ordinary films. It leans toward removing too much
-// rather than too little, so a few ordinary films that mention the porn industry or erotica in their summary are removed too.
-const BLOCK = /\b(porn|porno|pornograph\w*|hentai|softcore|hardcore sex|adult film|adult video|sexploitation|erotic\w*|bdsm|fetish\w*|orgy|orgies|camgirl|kamasutra)\b/i;
+// But TMDB does not flag sex comedies and similar films, so this second filter reads the title and description.
+//
+// Titles are checked for anything about sex or erotica. Descriptions are checked for explicit words and phrases only:
+// serious dramas that merely mention "sexuality" or "sexual abuse" are kept. The filter leans toward removing too much, so
+// a few ordinary films that mention porn or nudity in their summary are removed too.
+const TITLE = /\b(sex\w*|erotic\w*|porn\w*|nude\w*|nympho\w*|hentai|bdsm|fetish\w*|orgy|orgies|stripper\w*|escort|kinky|naughty|fifty shades)\b/i;
+const BODY = /\b(sex|sexy|sex\s+(?:comedy|tape|scene|film|worker|life|drive|party|club|shop)\w*|erotic\w*|porn\w*|nude\w*|nudity|prostitut\w*|brothel|strip club|stripper\w*|orgasm\w*|virginity|fetish\w*|bdsm|hentai|softcore|adult film|adult video|sexploitation|orgy|orgies|camgirl|kamasutra)\b/i;
 
-export const looksAdult = (title = "", overview = "") => BLOCK.test(`${title} ${overview}`);
+export const looksAdult = (title = "", overview = "") => TITLE.test(title) || BODY.test(overview);
 
 /** A movie object from TMDB (list item or details). */
 export const isAdultMovie = (m) => !!m && (m.adult === true || looksAdult(m.title, m.overview));
