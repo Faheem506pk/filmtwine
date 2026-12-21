@@ -10,7 +10,7 @@ import { useLibrary } from "@/lib/stores";
 import { toSummary, type Movie } from "@/lib/types";
 
 interface Pick { movie: Movie; reason: string }
-interface Answer { reply: string; picks: Pick[]; followUps: string[] }
+interface Answer { reply: string; picks: Pick[]; followUps: string[]; intent?: Record<string, unknown> }
 interface Entry { question: string; answer?: Answer; error?: string }
 
 const STARTERS = ["A cozy movie for a rainy night", "Mind-bending sci-fi like Inception", "Something short and funny for the family", "A tense thriller with a twist ending"];
@@ -38,13 +38,15 @@ export default function AskPage() {
 
     const shown = entries.flatMap((e) => e.answer?.picks.map((p) => p.movie.id) ?? []);
     try {
+      const lastIntent = [...entries].reverse().find((e) => e.answer?.intent)?.answer?.intent;
       const body = {
         message: q,
+        intent: lastIntent,
         taste: personal ? saved.slice(0, 3).map((m) => ({ id: m.id, title: m.title })) : [],
         exclude: [...saved.map((m) => m.id), ...shown],
       };
       // The same question with the same saved movies gets the saved answer for 6 hours, with no request at all.
-      const key = `ask:${q.toLowerCase()}|${body.taste.map((t) => t.id).join(",")}|${body.exclude.length}`;
+      const key = `ask:${q.toLowerCase()}|${lastIntent ? JSON.stringify(lastIntent).length : 0}|${body.taste.map((t) => t.id).join(",")}|${body.exclude.length}`;
       const { data } = await cached<Answer>(
         key,
         async () => {

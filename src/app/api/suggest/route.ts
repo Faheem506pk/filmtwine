@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { allow } from "@/lib/rate-limit";
-import { suggest } from "@/lib/suggest";
+import { cleanIntent, suggest } from "@/lib/suggest";
 
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const exclude = (Array.isArray(body.exclude) ? body.exclude : []).slice(0, 80).filter((n): n is number => Number.isInteger(n));
 
   try {
-    return NextResponse.json(await suggest(message, taste, exclude), { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(await suggest(message, taste, exclude, cleanIntent(body.intent)), { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Filmtwine could not reach the movie database just now. Please try again." }, { status: 502 });
   }

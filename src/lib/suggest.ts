@@ -1,13 +1,13 @@
 import "server-only";
 import { GENRES, LANGUAGES, genreName } from "./genres";
 import { findMovie, tmdb } from "./tmdb";
-import type { Movie, MovieResponse } from "./types";
+import type { Movie, MovieDetails, MovieResponse } from "./types";
 
 // Filmtwine reads the request with plain rules (genres, moods, decades, languages, "like <movie>") and
 // answers from TMDB. No AI service and no extra key are involved.
 
 export interface Pick { movie: Movie; reason: string }
-export interface SuggestResult { reply: string; picks: Pick[]; followUps: string[] }
+export interface SuggestResult { reply: string; picks: Pick[]; followUps: string[]; intent?: Intent }
 export interface TasteItem { id: number; title: string }
 
 const G = (name: string) => GENRES.find((g) => g.name === name)!.id;
@@ -53,7 +53,7 @@ const STOP = new Set(("a an the and or but of to in on for with about like some 
 
 const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9'\- ]+/g, " ").replace(/\s+/g, " ").trim();
 
-interface Intent {
+export interface Intent {
   genres: number[];
   moodGenres: number[];
   without: number[];
@@ -149,6 +149,16 @@ function parse(message: string): Intent {
   if (/\b(short|quick|under 90|under 100|under two hours|not too long)\b/.test(rest)) { it.runtimeLte = 100; it.labels.push("short"); it.signals++; eat(/\b(short|quick|under 90|under 100|under two hours|not too long)\b/); }
   if (/\b(long|lengthy|over 2 hours|three hours|binge)\b/.test(rest)) { it.runtimeGte = 140; it.labels.push("long"); it.signals++; eat(/\b(long|lengthy|over 2 hours|three hours|binge)\b/); }
 
+  // Words that only make sense as a follow-up to an earlier request.
+  if (!it.yearFrom && !it.yearTo) {
+    if (/\b(older|earlier|retro)\b/.test(rest)) { it.yearTo = 2005; it.decade = "older films"; it.signals++; }
+    else if (/\b(newer|more recent|modern)\b/.test(rest)) { it.yearFrom = year - 8; it.decade = "newer films"; it.signals++; }
+  }
+  if (/\b(darker|grittier|heavier)\b/.test(rest)) { it.moodGenres.push(G("Crime"), G("Thriller"), G("Drama")); it.genres.push(G("Thriller")); it.labels.push("darker"); it.signals++; }
+  if (/\b(lighter|funnier|happier|easier)\b/.test(rest)) { it.moodGenres.push(G("Comedy"), G("Family"), G("Romance")); it.genres.push(G("Comedy")); it.labels.push("lighter"); it.signals++; }
+  if (/\b(less known|obscure|different|another)\b/.test(rest) && /\b(less known|obscure)\b/.test(rest)) { it.gem = true; it.minRating = it.minRating ?? 7; it.signals++; }
+  rest = rest.replace(/\b(older|earlier|retro|newer|more recent|modern|darker|grittier|heavier|lighter|funnier|happier|easier|less known|obscure|different|another|ones|more)\b/g, " ");
+
   // Whatever is left may be a theme such as "heist", "dinosaurs" or "football". Those go to TMDB's keyword search.
   const words = rest.split(" ").filter((w) => w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w));
   if (words.length) {
@@ -183,8 +193,79 @@ const matches = (m: Movie, it: Intent) => {
   return true;
 };
 
-export async function suggest(message: string, taste: TasteItem[], exclude: number[]): Promise<SuggestResult> {
-  const it = parse(message);
+
+const REFINE = /^(only|more|less|older|newer|darker|lighter|funnier|shorter|longer|something|another|different|but|also|and|not|without|no |with |make it|give me|show me|any |what about)/i;
+
+/** Keeps only known fields of an intent sent back by the browser, so nothing unexpected reaches the search. */
+export function cleanIntent(raw: unknown): Intent | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const nums = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is number => Number.isInteger(n)).slice(0, 8) : []);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : undefined);
+  return {
+    genres: nums(r.genres).slice(0, 2), moodGenres: nums(r.moodGenres), without: nums(r.without),
+    labels: (Array.isArray(r.labels) ? r.labels : []).filter((l): l is string => typeof l === "string").slice(0, 6).map((l) => l.slice(0, 30)),
+    yearFrom: num(r.yearFrom), yearTo: num(r.yearTo), decade: str(r.decade, 30), language: str(r.language, 3), languageName: str(r.languageName, 20),
+    minRating: num(r.minRating), best: r.best === true, gem: r.gem === true, runtimeLte: num(r.runtimeLte), runtimeGte: num(r.runtimeGte),
+    likeTitle: undefined, keywordPhrases: [], signals: 0,
+  };
+}
+
+/** A follow-up such as "newer ones" or "only highly rated" refines the last request instead of starting over. */
+function carryOver(prev: Intent | undefined, cur: Intent, message: string): Intent {
+  if (!prev) return cur;
+  const short = message.trim().split(/\s+/).length <= 5;
+  if (!(REFINE.test(message.trim()) || (short && !cur.likeTitle && !cur.genres.length))) return cur;
+  return {
+    ...prev,
+    ...cur,
+    // "lighter" or "darker" adds to the genres already chosen; naming a new genre replaces them.
+    genres: !cur.genres.length ? prev.genres : cur.labels.some((l) => l === "lighter" || l === "darker") ? [...new Set([...prev.genres, ...cur.genres])].slice(-2) : cur.genres,
+    moodGenres: [...new Set([...prev.moodGenres, ...cur.moodGenres])],
+    without: [...new Set([...prev.without, ...cur.without])],
+    labels: [...new Set([...prev.labels, ...cur.labels])],
+    // A new time frame replaces the old one instead of mixing with it.
+    yearFrom: cur.yearFrom || cur.yearTo ? cur.yearFrom : prev.yearFrom, yearTo: cur.yearFrom || cur.yearTo ? cur.yearTo : prev.yearTo, decade: cur.yearFrom || cur.yearTo ? cur.decade : prev.decade,
+    language: cur.language ?? prev.language, languageName: cur.languageName ?? prev.languageName,
+    minRating: cur.minRating ?? prev.minRating, best: cur.best || prev.best, gem: cur.gem || prev.gem,
+    runtimeLte: cur.runtimeLte ?? prev.runtimeLte, runtimeGte: cur.runtimeGte ?? prev.runtimeGte,
+    keywordPhrases: cur.keywordPhrases.length ? cur.keywordPhrases : prev.keywordPhrases,
+    signals: Math.max(cur.signals, prev.signals),
+  };
+}
+
+// Questions about one movie are answered from TMDB's facts: who directed it, the cast, how long it is, and so on.
+const QUESTIONS: [RegExp, (m: MovieDetails) => string][] = [
+  [/\bwho (?:directed|made|is the director of)\s+(.+)/i, (m) => { const d = m.credits?.crew.filter((c) => c.job === "Director").map((c) => c.name); return d?.length ? `${m.title} was directed by ${d.join(" and ")}.` : `I could not find the director of ${m.title}.`; }],
+  [/\b(?:who(?:'s| is)? (?:in|starring|stars in|acts in)|cast of|actors in)\s+(.+)/i, (m) => { const c = m.credits?.cast.slice(0, 6).map((a) => a.name); return c?.length ? `${m.title} stars ${c.join(", ")}.` : `I could not find the cast of ${m.title}.`; }],
+  [/\b(?:how long is|runtime of|length of|how many minutes is)\s+(.+)/i, (m) => (m.runtime > 0 ? `${m.title} runs ${Math.floor(m.runtime / 60)}h ${m.runtime % 60}m.` : `I could not find the length of ${m.title}.`)],
+  [/\b(?:when (?:was|did)|release date of|what year (?:was|did))\s+(.+?)(?:\s+(?:released|come out|release))?$/i, (m) => (m.release_date ? `${m.title} was released on ${new Date(m.release_date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}.` : `I could not find the release date of ${m.title}.`)],
+  [/\b(?:what is|what's|plot of|story of|tell me about)\s+(.+?)(?:\s+about)?$/i, (m) => (m.overview ? `${m.title}: ${m.overview}` : `I could not find a summary of ${m.title}.`)],
+  [/\b(?:is|how good is|rating of|score of)\s+(.+?)(?:\s+(?:good|worth watching|any good))?$/i, (m) => (m.vote_count > 0 ? `${m.title} is rated ${m.vote_average.toFixed(1)} out of 10 from ${m.vote_count.toLocaleString()} votes.` : `${m.title} has no ratings yet.`)],
+  [/\bis\s+(.+?)\s+(?:scary|a horror|too scary|violent|for kids|family friendly)/i, (m) => { const g = m.genres.map((x) => x.name); return `${m.title} is tagged ${g.join(", ") || "with no genre"}${g.includes("Horror") ? ", so expect scares" : g.includes("Family") || g.includes("Animation") ? ", so it is suitable for families" : ""}. I cannot see its age rating.`; }],
+];
+
+async function answerQuestion(message: string): Promise<SuggestResult | null> {
+  const text = message.trim().replace(/[?!.]+$/, "");
+  for (const [re, answer] of QUESTIONS) {
+    const match = text.match(re);
+    if (!match) continue;
+    const title = match[1]?.replace(/^(the movie|the film|movie|film)\s+/i, "").replace(/["“”]/g, "").trim();
+    if (!title || title.split(/\s+/).length > 8) continue;
+    const found = await findMovie(title).catch(() => null);
+    if (!found) continue;
+    const full = await tmdb<MovieDetails>(`/movie/${found.id}`, { append_to_response: "credits" }, 86400).catch(() => null);
+    if (!full) continue;
+    return { reply: answer(full), picks: [{ movie: found, reason: `${(found.release_date || "").slice(0, 4)} · rated ${found.vote_average.toFixed(1)} out of 10` }], followUps: [`More like ${found.title}`] };
+  }
+  return null;
+}
+
+export async function suggest(message: string, taste: TasteItem[], exclude: number[], previous?: Intent): Promise<SuggestResult> {
+  const answered = await answerQuestion(message);
+  if (answered) return answered;
+  const it = carryOver(previous, parse(message), message);
   const seen = new Set(exclude);
   const pools: { movies: Movie[]; source?: string }[] = [];
   let likeMissing = false;
@@ -285,5 +366,5 @@ export async function suggest(message: string, taste: TasteItem[], exclude: numb
     first ? `More like ${first}` : null,
   ].filter((f): f is string => !!f).slice(0, 3);
 
-  return { reply, picks, followUps: follow };
+  return { reply, picks, followUps: follow, intent: it };
 }
