@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MovieCard from "@/components/MovieCard";
+import HelpMeChooseButton from "@/components/HelpMeChooseButton";
 import { cached } from "@/lib/cache";
 import { vibeSearch } from "@/lib/vibe";
 import { useLibrary } from "@/lib/stores";
@@ -122,6 +123,7 @@ export default function AskPage() {
             Use my watchlist and favorites{saved.length ? ` (${saved.length})` : ""}
           </label>
           <div className="flex flex-wrap gap-2">
+            <HelpMeChooseButton />
             <Button type="button" size="lg" variant="outline" disabled={busy || text.trim().length < 3} onClick={() => void vibe(text)} title="Matches the feel of your words using a small model that runs on your device">
               Match my vibe
             </Button>

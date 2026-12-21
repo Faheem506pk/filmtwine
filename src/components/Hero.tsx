@@ -4,6 +4,7 @@ import { truncate } from "@/lib/format";
 import { toSummary, type Movie } from "@/lib/types";
 import Poster from "./Poster";
 import WatchlistButton from "./WatchlistButton";
+import HelpMeChooseButton from "./HelpMeChooseButton";
 import { movieHref } from "@/lib/slug";
 
 export default function Hero({ movie }: { movie: Movie }) {
@@ -26,6 +27,7 @@ export default function Hero({ movie }: { movie: Movie }) {
                 <Link href={movieHref(movie)}>More Details</Link>
               </Button>
               <WatchlistButton movie={toSummary(movie)} kind="watchlist" variant="full" className="border-white/40 bg-white/15 text-white backdrop-blur hover:bg-white/25 hover:text-white" />
+              <HelpMeChooseButton className="border-white/40 bg-white/15 text-white backdrop-blur hover:bg-white/25 hover:text-white" />
             </div>
           </div>
         </div>

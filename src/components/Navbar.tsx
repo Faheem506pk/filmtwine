@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, LayoutDashboard, LogOut, Menu, Search, X } from "lucide-react";
+import { Bookmark, LayoutDashboard, LogOut, Menu, Search, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLibrary, useUi } from "@/lib/stores";
 import { roleOf, signOutUser, useAuth } from "@/lib/auth";
@@ -21,7 +21,7 @@ const navLinks = [
 export default function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  const { searchOpen, menuOpen, setSearchOpen, setMenuOpen } = useUi();
+  const { searchOpen, menuOpen, setSearchOpen, setMenuOpen, setPickerOpen } = useUi();
   const count = useLibrary((s) => s.watchlist.length);
   const { ready, user, storedRole } = useAuth();
   const signedIn = ready && !!user?.verified;
@@ -84,6 +84,9 @@ export default function Navbar() {
               <Bookmark className="h-5 w-5" />
               {count > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count > 99 ? "99+" : count}</span>}
             </Link>
+            <button type="button" onClick={() => setPickerOpen(true)} className={cn("ml-1 hidden h-10 items-center gap-2 rounded-full px-4 text-sm font-medium lg:inline-flex", overHero ? "bg-white/15 text-white hover:bg-white/25" : "bg-muted text-foreground hover:bg-muted/70")}>
+              <Wand2 className="h-4 w-4" /> Help me choose
+            </button>
             {staff && (
               <Link href="/admin" className={cn("ml-1 hidden h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium md:inline-flex", overHero ? "border-white/40 text-white hover:bg-white/15" : "border-violet-300 text-violet-700 hover:bg-violet-50")}>
                 <LayoutDashboard className="h-4 w-4" /> Admin dashboard
@@ -122,6 +125,7 @@ export default function Navbar() {
               </Link>
             ))}
           </nav>
+          <div className="px-4 pb-3 sm:px-6"><button type="button" onClick={() => setPickerOpen(true)} className="flex min-h-12 w-full items-center gap-2 text-base font-medium"><Wand2 className="h-5 w-5" /> Help me choose</button></div>
         </div>
       )}
 

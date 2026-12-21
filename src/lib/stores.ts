@@ -65,12 +65,16 @@ export const useLibrary = create<LibraryState>()(
 interface UiState {
   searchOpen: boolean;
   menuOpen: boolean;
+  pickerOpen: boolean;
+  setPickerOpen: (v: boolean) => void;
   setSearchOpen: (v: boolean) => void;
   setMenuOpen: (v: boolean) => void;
 }
 
 export const useUi = create<UiState>()((set) => ({
   searchOpen: false,
+  pickerOpen: false,
+  setPickerOpen: (pickerOpen) => set({ pickerOpen, searchOpen: false, menuOpen: false }),
   menuOpen: false,
   setSearchOpen: (searchOpen) => set({ searchOpen, menuOpen: false }),
   setMenuOpen: (menuOpen) => set({ menuOpen, searchOpen: false }),

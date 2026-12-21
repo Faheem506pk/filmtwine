@@ -266,6 +266,11 @@ export async function suggest(message: string, taste: TasteItem[], exclude: numb
   const answered = await answerQuestion(message);
   if (answered) return answered;
   const it = carryOver(previous, parse(message), message);
+  return runIntent(it, taste, exclude, message);
+}
+
+/** Finds and ranks movies for an intent. Used by the chat box and by the option picker. */
+export async function runIntent(it: Intent, taste: TasteItem[], exclude: number[], message = ""): Promise<SuggestResult> {
   const seen = new Set(exclude);
   const pools: { movies: Movie[]; source?: string }[] = [];
   let likeMissing = false;
