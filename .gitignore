@@ -29,3 +29,6 @@ next-env.d.ts
 *.tsbuildinfo
 .env
 .env*.local
+
+# Vibe index build cache (large, rebuilt by scripts/vibe)
+scripts/vibe/.cache

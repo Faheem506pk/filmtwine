@@ -4,7 +4,8 @@
 // and sentences with a similar feel get similar numbers. It runs entirely on the visitor's device: no server, no key.
 // The library is loaded from a pinned version on jsDelivr, and the model files from Hugging Face, on first use only.
 const LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/transformers.min.js";
-const MODEL = "Xenova/all-MiniLM-L6-v2";
+import { VIBE_MODEL } from "../lib/vibe-text.mjs";
+const MODEL = VIBE_MODEL;
 
 let extractor: ((texts: string[], opts: Record<string, unknown>) => Promise<{ tolist: () => number[][] }>) | null = null;
 
