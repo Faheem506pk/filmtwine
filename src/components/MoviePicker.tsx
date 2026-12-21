@@ -38,12 +38,17 @@ export default function MoviePicker() {
   const pathname = usePathname();
   const favorites = useLibrary((s) => s.favorites);
   const watchlist = useLibrary((s) => s.watchlist);
-  const saved = useMemo(() => [...favorites, ...watchlist].map((m) => m.id), [favorites, watchlist]);
+  const watched = useLibrary((s) => s.watched);
+  const hidden = useLibrary((s) => s.hidden);
+  // Everything the person saved, watched or hid is left out of the suggestions.
+  const saved = useMemo(() => [...new Set([...favorites, ...watchlist, ...watched, ...hidden].map((m) => m.id))], [favorites, watchlist, watched, hidden]);
 
   const [c, setC] = useState<PickerChoices>({ genres: [] });
   const [picks, setPicks] = useState<Pick[] | null>(null);
   const [reply, setReply] = useState("");
   const [shown, setShown] = useState<number[]>([]);
+  const [page, setPage] = useState(0);
+  const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -59,21 +64,23 @@ export default function MoviePicker() {
     lock.current = true;
     setBusy(true);
     setError("");
-    const params = new URLSearchParams();
-    (["mood", "who", "era", "length", "rating", "lang"] as const).forEach((k) => c[k] && params.set(k, c[k]!));
-    if (c.genres.length) params.set("genres", c.genres.join(","));
-    const exclude = [...new Set([...saved, ...(more ? shown : [])])].slice(0, 80);
-    if (exclude.length) params.set("exclude", exclude.join(","));
+    const nextPage = more ? page + 1 : 0;
+    const exclude = [...new Set([...saved, ...(more ? shown : [])])].slice(0, 4000);
+    const body = { ...c, genres: c.genres.join(","), exclude, page: nextPage };
     try {
-      // The same choices give the same answer for 6 hours without a request.
-      const { data } = await cached<{ reply: string; picks: Pick[] }>(`pick:${params}`, async () => {
-        const res = await fetch(`/api/pick?${params}`);
+      // The same choices, page and exclusions give the same answer for 6 hours without a request.
+      const key = `pick:${JSON.stringify({ ...c, nextPage, n: exclude.length })}`;
+      const { data } = await cached<{ reply: string; picks: Pick[]; page: number }>(key, async () => {
+        const res = await fetch("/api/pick", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Something went wrong.");
         return json;
       }, { ttl: 6 * 60 * 60 * 1000 });
-      setPicks(data.picks);
+      // "Show me more" adds to the list; the first search starts it fresh.
+      setPicks((old) => (more && old ? [...old, ...data.picks] : data.picks));
       setReply(data.reply);
+      setPage(data.page);
+      setDone(more && data.picks.length === 0);
       setShown((s) => (more ? [...s, ...data.picks.map((p) => p.movie.id)] : data.picks.map((p) => p.movie.id)));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -99,6 +106,10 @@ export default function MoviePicker() {
                   <li key={p.movie.id} className="flex flex-col gap-1.5">
                     <MovieCard movie={toSummary(p.movie)} sizes="(min-width: 768px) 20vw, 45vw" />
                     <p className="text-xs text-muted-foreground">{p.reason}</p>
+                    <div className="flex gap-1.5">
+                      <button type="button" onClick={() => { useLibrary.getState().toggleWatched(toSummary(p.movie)); setPicks((all) => all?.filter((x) => x.movie.id !== p.movie.id) ?? null); }} className="min-h-8 rounded-full border px-3 text-xs hover:bg-muted">Seen it</button>
+                      <button type="button" onClick={() => { useLibrary.getState().toggleHidden(toSummary(p.movie)); setPicks((all) => all?.filter((x) => x.movie.id !== p.movie.id) ?? null); }} className="min-h-8 rounded-full border px-3 text-xs hover:bg-muted">Not for me</button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -120,8 +131,8 @@ export default function MoviePicker() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t bg-background px-5 py-4 sm:px-6">
           {picks ? (
             <>
-              <Button variant="ghost" onClick={() => { setPicks(null); setShown([]); }}>Change options</Button>
-              <Button disabled={busy} onClick={() => void search(true)}>{busy ? "Finding..." : "Show me more"}</Button>
+              <Button variant="ghost" onClick={() => { setPicks(null); setShown([]); setPage(0); setDone(false); }}>Change options</Button>
+              <Button disabled={busy || done} onClick={() => void search(true)}>{busy ? "Finding..." : done ? "That is everything" : "Show me more"}</Button>
             </>
           ) : (
             <>

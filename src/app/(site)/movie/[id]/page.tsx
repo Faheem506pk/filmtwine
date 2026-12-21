@@ -147,6 +147,8 @@ export default async function MoviePage({ params }: { params: Promise<Params> })
               <TrailerDialog title={movie.title} videos={videos.slice(0, 6)} />
               <WatchlistButton movie={toSummary(movie)} kind="watchlist" variant="full" />
               <WatchlistButton movie={toSummary(movie)} kind="favorites" variant="full" />
+              <WatchlistButton movie={toSummary(movie)} kind="watched" variant="full" />
+              <WatchlistButton movie={toSummary(movie)} kind="hidden" variant="full" />
               {movie.homepage && <Button asChild variant="ghost" size="lg"><a href={movie.homepage} target="_blank" rel="noopener noreferrer">Official website</a></Button>}
             </div>
 

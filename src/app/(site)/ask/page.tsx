@@ -28,6 +28,10 @@ export default function AskPage() {
   const favorites = useLibrary((s) => s.favorites);
   const watchlist = useLibrary((s) => s.watchlist);
   const saved = useMemo(() => [...favorites, ...watchlist], [favorites, watchlist]);
+  // Movies already seen or hidden are never suggested again.
+  const watched = useLibrary((s) => s.watched);
+  const hidden = useLibrary((s) => s.hidden);
+  const skipIds = useMemo(() => [...new Set([...favorites, ...watchlist, ...watched, ...hidden].map((m) => m.id))], [favorites, watchlist, watched, hidden]);
   const endRef = useRef<HTMLDivElement>(null);
 
   const ask = async (question: string) => {
@@ -46,7 +50,7 @@ export default function AskPage() {
         message: q,
         intent: lastIntent,
         taste: personal ? saved.slice(0, 3).map((m) => ({ id: m.id, title: m.title })) : [],
-        exclude: [...saved.map((m) => m.id), ...shown],
+        exclude: [...skipIds, ...shown],
       };
       // The same question with the same saved movies gets the saved answer for 6 hours, with no request at all.
       const key = `ask:${q.toLowerCase()}|${lastIntent ? JSON.stringify(lastIntent).length : 0}|${body.taste.map((t) => t.id).join(",")}|${body.exclude.length}`;
@@ -81,7 +85,7 @@ export default function AskPage() {
     setEntries((e) => [...e, { question: q }]);
     const shown = entries.flatMap((e) => e.answer?.picks.map((p) => p.movie.id) ?? []);
     try {
-      const matches = await vibeSearch(q, [...saved.map((m) => m.id), ...shown], setStatus);
+      const matches = await vibeSearch(q, [...skipIds, ...shown], setStatus);
       const answer: Answer = {
         reply: "Here are movies that match the feel of what you wrote. The matching ran on your device.",
         picks: matches.map((m) => ({ movie: m.movie, reason: `${Math.round(Math.max(0, m.score) * 100)}% match. ${m.movie.overview.split(/(?<=[.!?])\s/)[0].slice(0, 110)}` })),

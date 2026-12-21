@@ -34,10 +34,15 @@ const idbStorage: StateStorage = {
 interface LibraryState {
   watchlist: MovieSummary[];
   favorites: MovieSummary[];
+  /** Movies the person has already seen, and movies they never want to see again. Both are left out of every suggestion. */
+  watched: MovieSummary[];
+  hidden: MovieSummary[];
   hydrated: boolean;
   toggleWatchlist: (m: MovieSummary) => void;
   toggleFavorite: (m: MovieSummary) => void;
-  clear: (list: "watchlist" | "favorites") => void;
+  toggleWatched: (m: MovieSummary) => void;
+  toggleHidden: (m: MovieSummary) => void;
+  clear: (list: "watchlist" | "favorites" | "watched" | "hidden") => void;
 }
 
 const flip = (list: MovieSummary[], m: MovieSummary) =>
@@ -48,15 +53,20 @@ export const useLibrary = create<LibraryState>()(
     (set) => ({
       watchlist: [],
       favorites: [],
+      watched: [],
+      hidden: [],
       hydrated: false,
       toggleWatchlist: (m) => set((s) => ({ watchlist: flip(s.watchlist, m) })),
       toggleFavorite: (m) => set((s) => ({ favorites: flip(s.favorites, m) })),
+      // Marking a movie as seen or hidden also takes it off the watchlist, since it is no longer something to watch.
+      toggleWatched: (m) => set((s) => ({ watched: flip(s.watched, m), watchlist: s.watchlist.filter((x) => x.id !== m.id) })),
+      toggleHidden: (m) => set((s) => ({ hidden: flip(s.hidden, m), watchlist: s.watchlist.filter((x) => x.id !== m.id) })),
       clear: (list) => set({ [list]: [] } as Partial<LibraryState>),
     }),
     {
       name: "cinematic-vistas-library",
       storage: createJSONStorage(() => idbStorage),
-      partialize: (s) => ({ watchlist: s.watchlist, favorites: s.favorites }),
+      partialize: (s) => ({ watchlist: s.watchlist, favorites: s.favorites, watched: s.watched, hidden: s.hidden }),
       onRehydrateStorage: () => () => useLibrary.setState({ hydrated: true }),
     }
   )
@@ -112,5 +122,5 @@ export const refreshSaved = (fresh: MovieSummary[]) =>
   useLibrary.setState((s) => {
     const byId = new Map(fresh.map((m) => [m.id, m]));
     const merge = (list: MovieSummary[]) => list.map((m) => byId.get(m.id) ?? m);
-    return { watchlist: merge(s.watchlist), favorites: merge(s.favorites) };
+    return { watchlist: merge(s.watchlist), favorites: merge(s.favorites), watched: merge(s.watched), hidden: merge(s.hidden) };
   });

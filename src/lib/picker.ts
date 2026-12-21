@@ -36,7 +36,7 @@ export function cleanChoices(raw: Record<string, string | undefined>): PickerCho
   };
 }
 
-export function pickFromChoices(c: PickerChoices, exclude: number[]): Promise<SuggestResult> {
+export function pickFromChoices(c: PickerChoices, exclude: number[], pageOffset = 0): Promise<SuggestResult> {
   const year = new Date().getFullYear();
   const mood = c.mood ? MOOD[c.mood] : undefined;
   const who = c.who ? WHO[c.who] : undefined;
@@ -57,5 +57,5 @@ export function pickFromChoices(c: PickerChoices, exclude: number[]): Promise<Su
   if (c.length === "short") it.runtimeLte = 100;
   if (c.length === "long") it.runtimeGte = 140;
   if (c.rating) it.minRating = Number(c.rating);
-  return runIntent(it, [], exclude);
+  return runIntent(it, [], exclude, "", pageOffset);
 }

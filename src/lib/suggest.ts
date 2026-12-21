@@ -270,7 +270,8 @@ export async function suggest(message: string, taste: TasteItem[], exclude: numb
 }
 
 /** Finds and ranks movies for an intent. Used by the chat box and by the option picker. */
-export async function runIntent(it: Intent, taste: TasteItem[], exclude: number[], message = ""): Promise<SuggestResult> {
+/** pageOffset 0 is the first 40 matches, 1 the next 40, and so on, so "show me more" can reach any film in TMDB that fits. */
+export async function runIntent(it: Intent, taste: TasteItem[], exclude: number[], message = "", pageOffset = 0): Promise<SuggestResult> {
   const seen = new Set(exclude);
   const pools: { movies: Movie[]; source?: string }[] = [];
   let likeMissing = false;
@@ -279,7 +280,7 @@ export async function runIntent(it: Intent, taste: TasteItem[], exclude: number[
   if (it.likeTitle) {
     const base = await findMovie(it.likeTitle).catch(() => null);
     if (base) {
-      const [rec, sim] = await Promise.all([asList(tmdb(`/movie/${base.id}/recommendations`)), asList(tmdb(`/movie/${base.id}/similar`))]);
+      const [rec, sim] = await Promise.all([asList(tmdb(`/movie/${base.id}/recommendations`, { page: pageOffset + 1 })), asList(tmdb(`/movie/${base.id}/similar`, { page: pageOffset + 1 }))]);
       seen.add(base.id);
       pools.push({ movies: [...rec, ...sim].filter((m) => matches(m, { ...it, minRating: it.minRating })), source: `Similar to ${base.title}` });
     } else {
@@ -320,7 +321,7 @@ export async function runIntent(it: Intent, taste: TasteItem[], exclude: number[
         "with_runtime.lte": level >= 4 ? undefined : it.runtimeLte,
         "with_runtime.gte": level >= 4 ? undefined : it.runtimeGte,
       };
-      const [p1, p2] = await Promise.all([asList(tmdb("/discover/movie", { ...params, page: 1 })), asList(tmdb("/discover/movie", { ...params, page: 2 }))]);
+      const [p1, p2] = await Promise.all([asList(tmdb("/discover/movie", { ...params, page: Math.min(500, pageOffset * 2 + 1) })), asList(tmdb("/discover/movie", { ...params, page: Math.min(500, pageOffset * 2 + 2) }))]);
       return { movies: [...p1, ...p2], useKw };
     };
     let found = { movies: [] as Movie[], useKw: false };

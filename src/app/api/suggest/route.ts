@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     .slice(0, 3)
     .map((t: { id?: unknown; title?: unknown }) => ({ id: Number(t?.id), title: clip(t?.title, 80) }))
     .filter((t) => Number.isInteger(t.id) && t.id > 0 && t.title);
-  const exclude = (Array.isArray(body.exclude) ? body.exclude : []).slice(0, 80).filter((n): n is number => Number.isInteger(n));
+  const exclude = (Array.isArray(body.exclude) ? body.exclude : []).slice(0, 4000).filter((n): n is number => Number.isInteger(n));
 
   try {
     return NextResponse.json(await suggest(message, taste, exclude, cleanIntent(body.intent)), { headers: { "Cache-Control": "no-store" } });

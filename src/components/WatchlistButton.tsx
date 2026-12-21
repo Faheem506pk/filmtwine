@@ -1,24 +1,35 @@
 "use client";
 
-import { Bookmark, Heart } from "lucide-react";
+import { Bookmark, Eye, EyeOff, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useLibrary } from "@/lib/stores";
 import { toSummary, type Movie, type MovieSummary } from "@/lib/types";
 
+type Kind = "watchlist" | "favorites" | "watched" | "hidden";
+
 interface Props {
   movie: Movie | MovieSummary;
-  kind: "watchlist" | "favorites";
+  kind: Kind;
   variant?: "icon" | "full";
   className?: string;
 }
 
+const ICON = { watchlist: Bookmark, favorites: Heart, watched: Eye, hidden: EyeOff } as const;
+const TEXT: Record<Kind, [string, string, string, string]> = {
+  // [add label, remove label, short text when off, short text when on]
+  watchlist: ["Add to watchlist", "Remove from watchlist", "Watchlist", "In watchlist"],
+  favorites: ["Add to favorites", "Remove from favorites", "Favorite", "Favorited"],
+  watched: ["Mark as watched", "Mark as not watched", "Seen it", "Watched"],
+  hidden: ["Hide this movie from suggestions", "Show this movie in suggestions again", "Not interested", "Hidden"],
+};
+
 export default function WatchlistButton({ movie, kind, variant = "icon", className }: Props) {
   const saved = useLibrary((s) => s[kind].some((m) => m.id === movie.id));
-  const toggle = useLibrary((s) => (kind === "watchlist" ? s.toggleWatchlist : s.toggleFavorite));
-  const Icon = kind === "watchlist" ? Bookmark : Heart;
-  const label =
-    kind === "watchlist" ? (saved ? "Remove from watchlist" : "Add to watchlist") : saved ? "Remove from favorites" : "Add to favorites";
+  const toggle = useLibrary((s) => ({ watchlist: s.toggleWatchlist, favorites: s.toggleFavorite, watched: s.toggleWatched, hidden: s.toggleHidden })[kind]);
+  const Icon = ICON[kind];
+  const [add, remove, off, on] = TEXT[kind];
+  const label = saved ? remove : add;
 
   const onClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -29,8 +40,8 @@ export default function WatchlistButton({ movie, kind, variant = "icon", classNa
   if (variant === "full") {
     return (
       <Button type="button" variant="outline" size="lg" onClick={onClick} aria-pressed={saved} className={cn("gap-2", className)}>
-        <Icon className={cn("h-4 w-4", saved && "fill-current")} />
-        {kind === "watchlist" ? (saved ? "In watchlist" : "Watchlist") : saved ? "Favorited" : "Favorite"}
+        <Icon className={cn("h-4 w-4", saved && kind !== "hidden" && "fill-current")} />
+        {saved ? on : off}
       </Button>
     );
   }
@@ -46,7 +57,7 @@ export default function WatchlistButton({ movie, kind, variant = "icon", classNa
         className
       )}
     >
-      <Icon className={cn("h-4 w-4", saved && "fill-current text-amber-400")} />
+      <Icon className={cn("h-4 w-4", saved && (kind === "watchlist" || kind === "favorites") && "fill-current text-amber-400", saved && kind === "watched" && "text-emerald-400")} />
     </button>
   );
 }

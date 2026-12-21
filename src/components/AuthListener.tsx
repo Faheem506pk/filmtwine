@@ -56,24 +56,26 @@ export default function AuthListener() {
       let applying = false;
       stopLibrary = onSnapshot(ref, (snap) => {
         if (snap.metadata.hasPendingWrites) return;
-        const remote = snap.data() as { watchlist?: MovieSummary[]; favorites?: MovieSummary[] } | undefined;
+        const remote = snap.data() as { watchlist?: MovieSummary[]; favorites?: MovieSummary[]; watched?: MovieSummary[]; hidden?: MovieSummary[] } | undefined;
         const local = useLibrary.getState();
         const watchlist = first ? union(local.watchlist, remote?.watchlist ?? []) : remote?.watchlist ?? [];
         const favorites = first ? union(local.favorites, remote?.favorites ?? []) : remote?.favorites ?? [];
+        const watched = first ? union(local.watched, remote?.watched ?? []) : remote?.watched ?? [];
+        const hidden = first ? union(local.hidden, remote?.hidden ?? []) : remote?.hidden ?? [];
         applying = true;
-        useLibrary.setState({ watchlist, favorites });
+        useLibrary.setState({ watchlist, favorites, watched, hidden });
         applying = false;
-        if (first && (!remote || !sameIds(watchlist, remote.watchlist ?? []) || !sameIds(favorites, remote.favorites ?? []))) {
-          void setDoc(ref, { watchlist, favorites }).catch(() => undefined);
+        if (first && (!remote || !sameIds(watchlist, remote.watchlist ?? []) || !sameIds(favorites, remote.favorites ?? []) || !sameIds(watched, remote.watched ?? []) || !sameIds(hidden, remote.hidden ?? []))) {
+          void setDoc(ref, { watchlist, favorites, watched, hidden }).catch(() => undefined);
         }
         first = false;
       }, () => undefined);
 
       // Local changes are written after a short pause, so a burst of taps is one write.
       stopStore = useLibrary.subscribe((s, prev) => {
-        if (applying || first || (s.watchlist === prev.watchlist && s.favorites === prev.favorites)) return;
+        if (applying || first || (s.watchlist === prev.watchlist && s.favorites === prev.favorites && s.watched === prev.watched && s.hidden === prev.hidden)) return;
         clearTimeout(timer);
-        timer = setTimeout(() => void setDoc(ref, { watchlist: s.watchlist, favorites: s.favorites }).catch(() => undefined), 1200);
+        timer = setTimeout(() => void setDoc(ref, { watchlist: s.watchlist, favorites: s.favorites, watched: s.watched, hidden: s.hidden }).catch(() => undefined), 1200);
       });
     });
 

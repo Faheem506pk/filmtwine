@@ -39,9 +39,11 @@ service cloud.firestore {
       match /library/{docId} {
         allow read: if isOwner(uid) || isStaff();
         allow create, update: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['watchlist','favorites'])
+          && request.resource.data.keys().hasOnly(['watchlist','favorites','watched','hidden'])
           && request.resource.data.watchlist.size() <= 500
-          && request.resource.data.favorites.size() <= 500;
+          && request.resource.data.favorites.size() <= 500
+          && request.resource.data.get('watched', []).size() <= 3000
+          && request.resource.data.get('hidden', []).size() <= 3000;
         allow delete: if isOwner(uid);
       }
     }
