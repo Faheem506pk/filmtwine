@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import AuthListener from "@/components/AuthListener";
 import JsonLd from "@/components/JsonLd";
+import AutoSync from "@/components/AutoSync";
 import { Toaster } from "@/components/ui/toaster";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 
@@ -67,10 +67,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col font-sans">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
         <JsonLd data={siteJsonLd} />
-        <Navbar />
-        <main id="main" className="flex-1">{children}</main>
-        <Footer />
+        {children}
         <Toaster />
+        <AutoSync />
+        <AuthListener />
       </body>
     </html>
   );

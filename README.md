@@ -60,6 +60,16 @@ src/lib          TMDB client, suggestion engine, Zustand stores, IndexedDB cache
 public           logo, icons and site verification files
 ```
 
+## Accounts, roles and the admin area
+
+- Sign in with Google or email and password. Email accounts must confirm their address first; forgot-password sends a reset link. Sign-in screens are separate from the site layout.
+- Watchlist and favorites sync to Firestore for signed-in users (merged with what is on the device).
+- Roles: `superadmin` (the verified email in `NEXT_PUBLIC_SUPERADMIN_EMAIL`), `admin`, `support` and `user`. Only the superadmin changes roles.
+- `/admin` has a dashboard, a users table that doubles as a small CRM (status, tags, notes) and a roles page. It is noindex, nofollow and blocked in `robots.txt`.
+- `firestore.rules` holds the security rules. Publish them in the Firebase console and keep the superadmin email in the file the same as in `.env`.
+
+Set the `NEXT_PUBLIC_FIREBASE_*` variables from `.env.example` locally and in Vercel. In Firebase, enable the Google and Email/Password providers, create a Firestore database and add your domain under Authentication, Settings, Authorized domains.
+
 ## Credits
 
 Movie data and images come from [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.

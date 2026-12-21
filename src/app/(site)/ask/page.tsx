@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MovieCard from "@/components/MovieCard";
+import { cached } from "@/lib/cache";
 import { useLibrary } from "@/lib/stores";
 import { toSummary, type Movie } from "@/lib/types";
 
@@ -37,17 +38,23 @@ export default function AskPage() {
 
     const shown = entries.flatMap((e) => e.answer?.picks.map((p) => p.movie.id) ?? []);
     try {
-      const res = await fetch("/api/suggest", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          message: q,
-          taste: personal ? saved.slice(0, 3).map((m) => ({ id: m.id, title: m.title })) : [],
-          exclude: [...saved.map((m) => m.id), ...shown],
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      const body = {
+        message: q,
+        taste: personal ? saved.slice(0, 3).map((m) => ({ id: m.id, title: m.title })) : [],
+        exclude: [...saved.map((m) => m.id), ...shown],
+      };
+      // The same question with the same saved movies gets the saved answer for 6 hours, with no request at all.
+      const key = `ask:${q.toLowerCase()}|${body.taste.map((t) => t.id).join(",")}|${body.exclude.length}`;
+      const { data } = await cached<Answer>(
+        key,
+        async () => {
+          const res = await fetch("/api/suggest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || "Something went wrong.");
+          return json as Answer;
+        },
+        { ttl: 6 * 60 * 60 * 1000 }
+      );
       setEntries((all) => all.map((e, i) => (i === index ? { ...e, answer: data as Answer } : e)));
     } catch (err) {
       setEntries((all) => all.map((e, i) => (i === index ? { ...e, error: err instanceof Error ? err.message : "Something went wrong." } : e)));

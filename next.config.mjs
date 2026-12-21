@@ -11,7 +11,10 @@ const nextConfig = {
     loaderFile: "./src/lib/tmdb-image-loader.ts",
   },
   async headers() {
+    // Private screens are kept out of search by a header as well as by the page tags and robots.txt.
+    const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
     return [
+      ...["/admin/:path*", "/admin", "/login", "/signup", "/forgot-password", "/verify-email", "/watchlist", "/api/:path*"].map((source) => ({ source, headers: [noIndex] })),
       {
         source: "/(.*)",
         headers: [

@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, Menu, Search, X } from "lucide-react";
+import { Bookmark, LayoutDashboard, LogOut, Menu, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLibrary, useUi } from "@/lib/stores";
+import { roleOf, signOutUser, useAuth } from "@/lib/auth";
+import { isStaff } from "@/lib/roles";
 import SearchBar from "./SearchBar";
 
 const navLinks = [
@@ -21,6 +23,10 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { searchOpen, menuOpen, setSearchOpen, setMenuOpen } = useUi();
   const count = useLibrary((s) => s.watchlist.length);
+  const { ready, user, storedRole } = useAuth();
+  const signedIn = ready && !!user?.verified;
+  const staff = isStaff(roleOf(user, storedRole));
+  const [accountOpen, setAccountOpen] = useState(false);
   const overHero = pathname === "/" && !scrolled;
 
   useEffect(() => {
@@ -33,6 +39,7 @@ export default function Navbar() {
   useEffect(() => {
     setMenuOpen(false);
     setSearchOpen(false);
+    setAccountOpen(false);
   }, [pathname, setMenuOpen, setSearchOpen]);
 
   // "/" opens search from anywhere, unless the person is already typing in a field.
@@ -77,6 +84,28 @@ export default function Navbar() {
               <Bookmark className="h-5 w-5" />
               {count > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count > 99 ? "99+" : count}</span>}
             </Link>
+            {staff && (
+              <Link href="/admin" className={cn("ml-1 hidden h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium md:inline-flex", overHero ? "border-white/40 text-white hover:bg-white/15" : "border-violet-300 text-violet-700 hover:bg-violet-50")}>
+                <LayoutDashboard className="h-4 w-4" /> Admin dashboard
+              </Link>
+            )}
+            {signedIn ? (
+              <div className="relative">
+                <button type="button" onClick={() => setAccountOpen(!accountOpen)} aria-label="Account menu" aria-expanded={accountOpen} className="ml-1 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-violet-600 text-sm font-semibold text-white">
+                  {user?.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={user.photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : (user?.name || "?").charAt(0).toUpperCase()}
+                </button>
+                {accountOpen && (
+                  <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border bg-background p-2 text-foreground shadow-xl">
+                    <div className="border-b px-3 py-2"><p className="truncate text-sm font-medium">{user?.name}</p><p className="truncate text-xs text-muted-foreground">{user?.email}</p></div>
+                    <Link href="/watchlist" className="flex min-h-10 items-center gap-2 rounded-md px-3 text-sm hover:bg-muted"><Bookmark className="h-4 w-4" /> My watchlist</Link>
+                    {staff && <Link href="/admin" className="flex min-h-10 items-center gap-2 rounded-md px-3 text-sm hover:bg-muted"><LayoutDashboard className="h-4 w-4" /> Admin dashboard</Link>}
+                    <button type="button" onClick={() => void signOutUser()} className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm hover:bg-muted"><LogOut className="h-4 w-4" /> Sign out</button>
+                  </div>
+                )}
+              </div>
+            ) : ready ? (
+              <Link href="/login" className={cn("ml-1 inline-flex h-10 items-center rounded-full px-4 text-sm font-medium", overHero ? "bg-white text-black hover:bg-white/90" : "bg-primary text-primary-foreground hover:bg-primary/90")}>Sign in</Link>
+            ) : null}
             <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} className={cn("flex h-11 w-11 items-center justify-center rounded-md md:hidden", tone)}>
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -87,7 +116,7 @@ export default function Navbar() {
       {menuOpen && (
         <div className="animate-fade-in border-b bg-background/95 backdrop-blur-md md:hidden">
           <nav className="flex flex-col px-4 py-2 sm:px-6" aria-label="Mobile">
-            {[...navLinks, { title: "Watchlist", path: "/watchlist" }].map((l) => (
+            {[...navLinks, { title: "Watchlist", path: "/watchlist" }, ...(staff ? [{ title: "Admin dashboard", path: "/admin" }] : []), ...(!signedIn && ready ? [{ title: "Sign in", path: "/login" }] : [])].map((l) => (
               <Link key={l.path} href={l.path} className={cn("flex min-h-12 items-center text-base font-medium", active(l.path) ? "font-semibold text-foreground" : "text-muted-foreground")}>
                 {l.title}
               </Link>

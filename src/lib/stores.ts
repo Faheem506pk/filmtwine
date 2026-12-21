@@ -75,3 +75,38 @@ export const useUi = create<UiState>()((set) => ({
   setSearchOpen: (searchOpen) => set({ searchOpen, menuOpen: false }),
   setMenuOpen: (menuOpen) => set({ menuOpen, searchOpen: false }),
 }));
+
+// When saved movies were last refreshed from the server, so the app only syncs when it is actually due.
+interface SyncState {
+  lastSyncAt: number;
+  syncing: boolean;
+  hydrated: boolean;
+  setSyncing: (v: boolean) => void;
+  markSynced: () => void;
+}
+
+export const useSync = create<SyncState>()(
+  persist(
+    (set) => ({
+      lastSyncAt: 0,
+      syncing: false,
+      hydrated: false,
+      setSyncing: (syncing) => set({ syncing }),
+      markSynced: () => set({ lastSyncAt: Date.now(), syncing: false }),
+    }),
+    {
+      name: "filmtwine-sync",
+      storage: createJSONStorage(() => idbStorage),
+      partialize: (s) => ({ lastSyncAt: s.lastSyncAt }),
+      onRehydrateStorage: () => () => useSync.setState({ hydrated: true }),
+    }
+  )
+);
+
+/** Replaces saved movie details (rating, poster) with fresh ones, keeping the order and anything not returned. */
+export const refreshSaved = (fresh: MovieSummary[]) =>
+  useLibrary.setState((s) => {
+    const byId = new Map(fresh.map((m) => [m.id, m]));
+    const merge = (list: MovieSummary[]) => list.map((m) => byId.get(m.id) ?? m);
+    return { watchlist: merge(s.watchlist), favorites: merge(s.favorites) };
+  });

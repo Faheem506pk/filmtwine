@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cacheSuggestions, getCachedSuggestions } from "@/lib/suggest-cache";
+import { cached } from "@/lib/cache";
 import { yearOf } from "@/lib/format";
 import type { MovieSummary } from "@/lib/types";
 
@@ -32,23 +32,17 @@ export default function SearchBar({ onClose }: { onClose?: () => void }) {
     }
     let cancelled = false;
     const timer = setTimeout(async () => {
-      // IndexedDB first, so a repeated search is instant and never touches the network.
-      const cached = await getCachedSuggestions(q);
-      if (cancelled) return;
-      if (cached) {
-        setItems(cached);
-        setFailed(false);
-        return;
-      }
+      // Saved answers appear at once (IndexedDB, valid 24 hours), so a repeated search never waits on the network.
       setLoading(true);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        if (!res.ok) throw new Error("search failed");
-        const data = (await res.json()) as { results: MovieSummary[] };
+        const { data } = await cached<{ results: MovieSummary[] }>(`search:${q}`, async () => {
+          const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+          if (!res.ok) throw new Error("search failed");
+          return res.json();
+        });
         if (cancelled) return;
         setItems(data.results);
         setFailed(false);
-        cacheSuggestions(q, data.results);
       } catch {
         if (!cancelled) setFailed(true);
       } finally {
